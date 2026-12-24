@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>矩阵之下 · Under the Matrix — 线性代数关卡天梯</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%234D6BFE'/><text x='32' y='44' text-anchor='middle' font-size='34'>🐳</text></svg>" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- 主应用 3 栏布局 -->
+  <div class="app-shell">
+    <!-- 左侧导航栏（仿多邻国经典侧栏） -->
+    <aside class="sidebar-left">
+      <div class="brand" id="brandLogo" title="矩阵之下">
+        <div class="brand-mascot" id="brandMascot"></div>
+        <div class="brand-text">
+          <span class="brand-name">矩阵之下</span>
+          <span class="brand-sub">Under the Matrix</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="mainNav">
+        <button class="nav-item active" data-view="ladder">
+          <span class="nav-icon">🗺️</span>
+          <span class="nav-label">学习天梯</span>
+          <span class="nav-label-m">天梯</span>
+        </button>
+        <button class="nav-item" data-view="exams">
+          <span class="nav-icon">📝</span>
+          <span class="nav-label">大邮整卷试炼</span>
+          <span class="nav-label-m">整卷</span>
+          <span class="nav-badge" id="navExamsCount">26</span>
+        </button>
+        <button class="nav-item" data-view="codex">
+          <span class="nav-icon">🏆</span>
+          <span class="nav-label">收集成就墙</span>
+          <span class="nav-label-m">成就</span>
+          <span class="nav-badge" id="navCodexCount">0/64</span>
+        </button>
+        <button class="nav-item" data-view="bank">
+          <span class="nav-icon">📚</span>
+          <span class="nav-label">题库总览</span>
+          <span class="nav-label-m">题库</span>
+          <span class="nav-badge" id="navTotalQ">184</span>
+        </button>
+        <button class="nav-item" data-view="mistakes">
+          <span class="nav-icon">🎯</span>
+          <span class="nav-label">错题强化</span>
+          <span class="nav-label-m">错题</span>
+          <span class="nav-badge danger hidden" id="navMistakesCount">0</span>
+        </button>
+        <button class="nav-item" data-view="notes" title="每道题的个人笔记都会贴在这面墙上；错题本里也能同步看到">
+          <span class="nav-icon">📒</span>
+          <span class="nav-label">笔记墙</span>
+          <span class="nav-label-m">笔记</span>
+          <span class="nav-badge" id="navNotesCount">0</span>
+        </button>
+        <button class="nav-item" data-view="vizlab">
+          <span class="nav-icon">🎨</span>
+          <span class="nav-label">可视化插件</span>
+          <span class="nav-label-m">插件</span>
+          <span class="nav-badge" id="navVizCount">0/39</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <!-- 问卷入口①：左侧栏（桌面端）点击打开问卷弹窗（二维码 / 复制链接 / 直达填写） -->
+        <button class="survey-side-btn" id="openSurveySideBtn" title="《矩阵之下》整卷练习使用体验及游戏化学习想法调研 · 腾讯问卷已发布 · 约 2 分钟">
+          <span class="survey-side-ico">📝</span>
+          <span class="survey-side-txt">
+            <strong>体验调研 · 约 2 分钟</strong>
+            <small id="surveySideStatus">腾讯问卷 · 已发布</small>
+          </span>
+        </button>
+
+        <label class="mode-toggle" title="开启后可自由跳转任意章节和关卡进行练习或预览">
+          <input type="checkbox" id="freeExploreToggle" />
+          <span class="toggle-slider"></span>
+          <span class="toggle-text">自由跳关模式</span>
+        </label>
+
+        <div class="footer-actions">
+          <button class="icon-chip" id="soundToggleBtn" title="开关音效">🔊 音效开</button>
+          <button class="icon-chip" id="replayIntroBtn" title="重新打开新手引导">🐳 引导</button>
+        </div>
+        <div class="footer-actions">
+          <button class="icon-chip" id="exportStateBtn" title="导出本地进度与错题存档（JSON）">💾 导出存档</button>
+          <button class="icon-chip" id="importStateBtn" title="导入 JSON 存档恢复进度">📂 导入存档</button>
+          <input type="file" id="importStateFile" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+    </aside>
+
+    <!-- 中间主内容区 -->
+    <main class="main-stage">
+      <!-- 顶部移动端状态条 -->
+      <div class="mobile-topbar">
+        <span class="mobile-title">🐳 矩阵之下</span>
+        <div class="mobile-stats">
+          <span id="mobKp">🧩 0/49</span>
+          <span id="mobTypes">🎯 0/9</span>
+          <span id="mobExams">📝 0/26</span>
+        </div>
+      </div>
+
+      <!-- 视图 1：学习天梯（支持双轨 6 条学习路径切换） -->
+      <section class="view-section active" id="view-ladder">
+        <!-- 双轨学习路径选择器：工程直觉轨道 vs 期末备考快车道 -->
+        <div class="path-switcher-wrap">
+          <div class="track-group">
+            <div class="path-switcher-head">
+              <span class="path-switcher-label">🛠️ 工程与直觉轨道（5 条原路线 · 侧重几何理解、矩阵分解与 AI 工程）</span>
+            </div>
+            <div class="path-switcher" id="pathSwitcherEng"></div>
+          </div>
+
+          <div class="track-group exam-track-group">
+            <div class="path-switcher-head">
+              <span class="path-switcher-label" style="color:#be123c;">🎓 备考专用轨道（与工程分流 · 跳过非考 SVD/条件数，专攻北邮期末 6 大高频提分盲区）</span>
+            </div>
+            <div class="exam-track-row">
+              <div class="exam-track-card-slot" id="pathSwitcherExam"></div>
+              <div class="exam-track-tools">
+                <button class="btn-duo btn-red btn-sm" id="startDiagnosticBtn" title="6 题快速诊断 6 大期末盲区，生成突击建议">🩺 3 分钟考前体检</button>
+                <button class="btn-duo btn-gold btn-sm" id="openCheatsheetBtn" title="一页纸汇总快车道全部秒杀公式与考前必看收藏夹">📋 秒杀公式卡</button>
+                <button class="btn-duo btn-outline btn-sm exam-shortcut-btn" id="jumpToExamsBtn">📝 大邮整卷试炼 →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ladder-header-card">
+          <div class="ladder-header-left">
+            <span class="roadmap-pill" id="activePathSource">沿用路线：1→2→3→5→4→6→7→8→9→10</span>
+            <h1 id="activePathTitle">综合直觉路线</h1>
+            <p class="ladder-sub" id="activePathDesc">10 大知识模块 · 40 个题型关卡 · 160 道精选真题与直觉题</p>
+          </div>
+          <div class="ladder-progress-box">
+            <div class="progress-label-row">
+              <span>本路径进度</span>
+              <strong id="overallProgressText">0 / 40 关</strong>
+            </div>
+            <div class="duo-bar">
+              <div class="duo-bar-fill" id="overallProgressFill" style="width: 0%"></div>
+            </div>
+            <button class="btn-duo btn-green btn-sm" id="jumpNextBtn">继续下一关 ▶</button>
+          </div>
+        </div>
+
+        <!-- 天梯动态容器 -->
+        <div class="ladder-container" id="ladderContainer"></div>
+      </section>
+
+      <!-- 视图 1.5：大邮数学集 · 整卷试炼专区 -->
+      <section class="view-section" id="view-exams">
+        <div class="exam-hero-card">
+          <div class="exam-hero-left">
+            <span class="roadmap-pill" style="background:#EEF3FF;color:#3652D9;">《大邮数学集 1.5.0》官方真题全收录</span>
+            <h1>📝 大邮数学集 · 整卷试炼场</h1>
+            <p class="ladder-sub">26 套北邮真实考卷（21 套线代期末 + 3 套高等代数 + 2 套矩阵论），支持 120 分钟计时模考、客观题自动判分、主观题对照自评与 S/A/B/C 评级奖励！</p>
+          </div>
+          <div class="exam-hero-stats">
+            <div class="exam-stat-mini">
+              <span>已通关试卷</span>
+              <strong id="examsClearedText">0 / 26 套</strong>
+            </div>
+            <div class="exam-stat-mini">
+              <span>平均最高分</span>
+              <strong id="examsAvgScoreText">-- 分</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 上次考场进度一键恢复（有进度时由脚本渲染） -->
+        <div id="examResumeSlot"></div>
+
+        <!-- 问卷入口②：整卷试炼页横幅 · 使用体验调研（标注：腾讯问卷已发布 / 约 2 分钟 · 7 题 / 答案无对错 / survey_id·hash） -->
+        <div class="survey-entry-card" id="surveyEntryCard">
+          <div class="survey-entry-main">
+            <div class="survey-entry-tags">
+              <span class="pill blue">📢 使用体验调研</span>
+              <span class="pill green">腾讯问卷 · 已发布</span>
+              <span class="pill amber">⏱ 约 2 分钟 · 7 题</span>
+              <span class="pill">答案无对错</span>
+              <span class="pill green survey-done-pill hidden">✓ 已填写 · 感谢反馈</span>
+            </div>
+            <div class="survey-entry-title">《矩阵之下》整卷练习使用体验及游戏化学习想法调研</div>
+            <div class="survey-entry-sub">5 道选择题 + 2 道开放建议题，微信 / 浏览器均可填写 · <span id="surveyEntrySubMeta">填写链接 wj.qq.com/s2/29172707/4te2（survey_id：29172707 · hash：4te2）</span></div>
+          </div>
+          <div class="survey-entry-actions">
+            <a class="btn-duo btn-blue btn-sm" id="surveyEntryOpenLink" data-survey-link href="https://wj.qq.com/s2/29172707/4te2" target="_blank" rel="noopener" title="在新页面打开腾讯问卷直接填写">📝 立即填写 ↗</a>
+            <button class="btn-duo btn-outline btn-sm" id="surveyEntryQrBtn" title="打开问卷弹窗：查看二维码、复制填写链接">📱 扫码 / 复制链接</button>
+          </div>
+        </div>
+
+        <div class="exam-filter-tabs" id="examFilterTabs">
+          <button class="exam-tab active" data-exam-cat="all">全部试卷 (26)</button>
+          <button class="exam-tab" data-exam-cat="interactive">⚡ 互动自动判分 (2)</button>
+          <button class="exam-tab" data-exam-cat="线代期末">全校公共·线代期末 (21)</button>
+          <button class="exam-tab" data-exam-cat="高代上期中">未来学院·高代上期中 (1)</button>
+          <button class="exam-tab" data-exam-cat="高代下期末">未来学院·高代下期末 (2)</button>
+          <button class="exam-tab" data-exam-cat="矩阵论期末">研究生院·矩阵论期末 (2)</button>
+        </div>
+
+        <div class="exams-grid" id="examsGrid"></div>
+      </section>
+
+      <!-- 视图 2：题库总览（按知识模块浏览全部题目） -->
+      <section class="view-section" id="view-bank">
+        <div class="page-head">
+          <div>
+            <h1>📚 题库总览与模块速查</h1>
+            <p>已备齐 10 章 40 关 + 备考快车道 6 个专属专项共 184 道题，涵盖单选、判断、填空、矩阵填表与概念配对</p>
+          </div>
+          <div class="bank-filters">
+            <select id="bankChapterSelect" class="duo-select"></select>
+            <select id="bankTypeSelect" class="duo-select">
+              <option value="all">全部题型</option>
+              <option value="choice">选择题</option>
+              <option value="truefalse">判断题</option>
+              <option value="numeric">计算填空</option>
+              <option value="matrix_fill">矩阵/向量填表</option>
+              <option value="pair_match">概念配对</option>
+            </select>
+          </div>
+        </div>
+        <div class="bank-list" id="bankList"></div>
+      </section>
+
+      <!-- 视图 2.5：大邮分类集 · 收集成就墙（支持「简化总览版」与「完整细化版」双形态切换） -->
+      <section class="view-section" id="view-codex">
+        <div class="codex-hero-card">
+          <div class="codex-hero-left">
+            <span class="roadmap-pill" style="background:#ECFDF5;color:#047857;">《大邮数学集 1.5.0》全分类覆盖 · 4 大课程 × 10 大板块 × 64 细分考点 × 26 套真卷</span>
+            <h1>🏆 大邮分类集 · 收集成就墙</h1>
+            <p class="ladder-sub">全面覆盖全校公共《线代期末》、未来学院《高代上/下》与研究生《矩阵论》全部考点，支持一键切换「简化总览版」与「完整细化版」！</p>
+            <div class="codex-mode-bar" id="codexModeSwitch">
+              <button type="button" class="codex-mode-btn active" data-codex-mode="simple">⚡ 简化总览版（10 板块 + 26 卷全景）</button>
+              <button type="button" class="codex-mode-btn" data-codex-mode="detailed">🔬 完整细化版（64 细分考点 + 公式避坑）</button>
+            </div>
+          </div>
+          <div class="codex-hero-stats">
+            <div class="exam-stat-mini">
+              <span>细化考点覆盖</span>
+              <strong id="codexLitText">0 / 64</strong>
+            </div>
+            <div class="exam-stat-mini">
+              <span>线代期末考纲</span>
+              <strong id="codexBookText">0 / 46</strong>
+            </div>
+            <div class="exam-stat-mini">
+              <span>大邮整卷归档</span>
+              <strong id="codexExamDoneText">0 / 26</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 大课程分类全景看板（点击可直达对应课程的细化筛选） -->
+        <div class="codex-section-head">
+          <h2>📚 《大邮数学集 1.5.0》四大课程分类进度</h2>
+          <span class="codex-section-sub">点击任意课程卡片，直接筛选该课程细化考点</span>
+        </div>
+        <div class="codex-courses-grid" id="codexCoursesGrid"></div>
+
+        <!-- 覆盖里程碑成就徽章（12 项） -->
+        <div class="codex-section-head">
+          <h2>🎖️ 覆盖里程碑成就</h2>
+          <span class="codex-section-sub" id="codexAchCountText">已达成 0 / 12</span>
+        </div>
+        <div class="codex-ach-grid" id="codexAchGrid"></div>
+
+        <!-- 形态 A：简化总览版（10 大板块速览 + 26 套真卷归档图鉴） -->
+        <div id="codexSimpleView">
+          <div class="codex-section-head">
+            <h2>🧭 10 大知识板块覆盖速览（简化模式）</h2>
+            <button type="button" class="btn-duo btn-outline btn-sm" id="codexSwitchToDetailedBtn">切换完整细化版 (64 项) →</button>
+          </div>
+          <div class="codex-simple-grid" id="codexSimpleGrid"></div>
+
+          <div class="codex-section-head" style="margin-top:18px;">
+            <h2>🗂️ 《大邮数学集 1.5.0》26 套真卷收集矩阵</h2>
+            <button class="btn-duo btn-outline btn-sm" id="codexGoExamsBtn">进入整卷试炼场 ▶</button>
+          </div>
+          <div class="codex-papers-wrap" id="codexPapersWrap"></div>
+        </div>
+
+        <!-- 形态 B：完整细化版（题型覆盖 + 4 课程筛选 + 64 个细化考点卡片） -->
+        <div id="codexDetailedView" class="hidden">
+          <div class="codex-section-head">
+            <h2>📝 整卷真题 4 大题型覆盖（《大邮数学集》）</h2>
+            <button type="button" class="btn-duo btn-outline btn-sm" id="codexSwitchToSimpleBtn">← 返回简化总览版</button>
+          </div>
+          <div class="codex-types-bar" id="codexExamTypesBar"></div>
+
+          <div class="codex-section-head">
+            <h2>🎯 天梯互动 5 大题型覆盖</h2>
+          </div>
+          <div class="codex-types-bar" id="codexTypesBar"></div>
+
+          <div class="codex-section-head" style="margin-top:6px;">
+            <h2 id="codexWallHeading">🧩 64 个题型级细分知识点收集墙（10 大板块）</h2>
+            <input type="search" id="codexSearchInput" class="codex-search-input" placeholder="🔍 搜索考点、公式或卷号（如 Jordan / #187 / 伴随）..." />
+          </div>
+          <div class="exam-filter-tabs" id="codexFilterTabs">
+            <button class="exam-tab active" data-codex-cat="all" id="codexTabAll">全部细分考点 (64)</button>
+            <button class="exam-tab" data-codex-cat="xd" id="codexTabXd">📘 线代期末 (46)</button>
+            <button class="exam-tab" data-codex-cat="gd1" id="codexTabGd1">📐 高代上期中</button>
+            <button class="exam-tab" data-codex-cat="gd2" id="codexTabGd2">🌌 高代下期末</button>
+            <button class="exam-tab" data-codex-cat="jzl" id="codexTabJzl">🔬 矩阵论期末</button>
+            <button class="exam-tab" data-codex-cat="exam-hit">📝 整卷已练过</button>
+            <button class="exam-tab" data-codex-cat="unlit">💡 仅看未点亮</button>
+            <button class="exam-tab" data-codex-cat="lit">✨ 仅看已点亮</button>
+          </div>
+
+          <div class="codex-groups" id="codexGroups"></div>
+        </div>
+      </section>
+
+      <!-- 视图 3：错题强化 -->
+      <section class="view-section" id="view-mistakes">
+        <div class="page-head">
+          <div>
+            <h1>🎯 错题强化本</h1>
+            <p>自动收录天梯错题与整卷判错选择题，也支持收录你主动标记的大题错题；支持一键导出 Markdown、可打印 PDF 网页、纯文本与 JSON 备份！</p>
+          </div>
+          <div class="mistake-head-actions">
+            <button class="btn-duo btn-blue" id="openMistakeExportBtn" title="导出错题本为 Markdown / 可打印 HTML(PDF) / TXT / JSON 或复制问 AI">📤 导出错题本</button>
+            <button class="btn-duo btn-red" id="startMistakeQuizBtn">开始选择题特训</button>
+          </div>
+        </div>
+        <div class="exam-filter-tabs" id="mistakeFilterTabs">
+          <button class="exam-tab active" data-m-cat="all">全部错题</button>
+          <button class="exam-tab" data-m-cat="ladder">🗺️ 天梯错题</button>
+          <button class="exam-tab" data-m-cat="exam">📝 大邮整卷错题</button>
+        </div>
+        <div class="mistakes-list" id="mistakesList"></div>
+      </section>
+
+      <!-- 视图：我的笔记墙（每道题的个人笔记汇总） -->
+      <section class="view-section" id="view-notes">
+        <div class="page-head">
+          <div>
+            <h1>📒 我的笔记墙</h1>
+            <p>每道题都可以写个人笔记：易错点、关键变形、卡壳原因和自己的口诀都会贴到这面墙上；错题本里的每道错题也会同步显示对应笔记。</p>
+          </div>
+          <div class="notes-head-actions">
+            <button class="btn-duo btn-outline" id="notesGoMistakesBtn">🎯 去错题本复习</button>
+          </div>
+        </div>
+        <div class="notes-stats-bar" id="notesStatsBar"></div>
+        <div class="notes-toolbar">
+          <input type="search" id="notesSearchInput" class="codex-search-input" placeholder="🔍 搜索笔记内容、题目或来源（如 秩 / 特征值 / 1-1 / 整卷）..." />
+          <div class="exam-filter-tabs" id="notesFilterTabs">
+            <button class="exam-tab active" data-note-cat="all">全部笔记 (0)</button>
+            <button class="exam-tab" data-note-cat="ladder">🗺️ 天梯 (0)</button>
+            <button class="exam-tab" data-note-cat="exam">📝 整卷 (0)</button>
+            <button class="exam-tab" data-note-cat="mistake">🎯 错题笔记 (0)</button>
+          </div>
+        </div>
+        <div class="notes-wall" id="notesWall"></div>
+      </section>
+
+      <!-- 视图 4：可视化插件实验室（融合项目全部 37 个玩法 Demo + Rank World 主线沙盒） -->
+      <section class="view-section" id="view-vizlab">
+        <div class="vizlab-hero-card">
+          <div class="vizlab-hero-left">
+            <span class="roadmap-pill" style="background:#EEF2FF;color:#4338CA;">37 个交互玩法 Demo + Rank World 主线沙盒 · 题目系统原生融合</span>
+            <h1>🎨 线性代数可视化插件库</h1>
+            <p class="ladder-sub">每一道天梯题、真题与知识点都已自动关联对应的交互画布与玩法 Demo。点击卡片可在当前页面内嵌体验，也可一键直达配套关卡刷题！</p>
+          </div>
+          <div class="exam-hero-stats">
+            <div class="exam-stat-mini">
+              <span>已全通插件</span>
+              <strong id="vizClearedText">0 / 39 个</strong>
+            </div>
+            <div class="exam-stat-mini">
+              <span>玩法小关进度</span>
+              <strong id="vizLevelsText">0 / 152 关</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="exam-filter-tabs" id="vizFilterTabs"></div>
+        <div class="vizlab-grid" id="vizlabGrid"></div>
+      </section>
+    </main>
+
+    <!-- 右侧覆盖率看板 + 大肥鱼引导 -->
+    <aside class="sidebar-right">
+      <!-- 顶部三维覆盖状态条 -->
+      <div class="stats-bar">
+        <div class="stat-pill xp" title="已点亮细分知识点 / 总计">
+          <span class="stat-icon">🧩</span>
+          <span class="stat-val" id="statKpCov">0/49</span>
+        </div>
+        <div class="stat-pill gems" title="已覆盖题型（5 天梯 + 4 整卷）">
+          <span class="stat-icon">🎯</span>
+          <span class="stat-val" id="statTypeCov">0/9</span>
+        </div>
+        <div class="stat-pill streak" title="已归档大邮整卷套数">
+          <span class="stat-icon">📝</span>
+          <span class="stat-val" id="statExamCov">0/26</span>
+        </div>
+      </div>
+
+      <!-- 核心特色：引导对话框（秩宝向导） -->
+      <div class="guide-card" id="guideCard">
+        <div class="guide-header">
+          <div class="guide-avatar" id="guideAvatar"></div>
+          <div class="guide-meta">
+            <div class="guide-name">大肥鱼 · 矩阵向导</div>
+            <div class="guide-status" id="guideMoodLabel">✨ 随时陪你闯关</div>
+          </div>
+        </div>
+        <div class="guide-bubble" id="guideSpeech">
+          嗨呀～欢迎来到「矩阵之下」！点一下高亮关卡，大肥鱼带你从向量出发一路通关到特征值与 SVD 哟～
+        </div>
+        <div class="guide-actions">
+          <button class="btn-duo btn-green btn-sm" id="guideStartNextBtn">立刻闯关</button>
+          <button class="btn-duo btn-outline btn-sm" id="guideOpenNotesBtn">本关笔记</button>
+          <button class="btn-duo btn-ghost btn-sm" id="guideNextTipBtn" title="换一条学习指引">💡</button>
+        </div>
+      </div>
+
+      <!-- 大邮考纲覆盖进度卡 -->
+      <div class="side-card">
+        <div class="side-card-head">
+          <h3>🎓 大邮期末考纲覆盖</h3>
+          <span class="side-card-sub" id="sideBookCovText">0 / 42</span>
+        </div>
+        <div class="duo-bar">
+          <div class="duo-bar-fill" id="sideBookCovFill" style="width: 0%"></div>
+        </div>
+        <p class="side-hint" id="sideBookCovHint">刷天梯或做整卷均可点亮对应细分考点，点击下方查看完整收集墙。</p>
+        <button class="btn-duo btn-outline btn-sm btn-block" id="sideOpenCodexBtn" style="margin-top:10px;">🏆 打开收集成就墙</button>
+      </div>
+
+      <!-- 整卷题型覆盖速览 -->
+      <div class="side-card">
+        <div class="side-card-head">
+          <h3>📝 整卷 4 题型覆盖</h3>
+          <span class="side-card-sub" id="sideExamTypesText">0 / 4</span>
+        </div>
+        <div class="side-exam-types" id="sideExamTypesList"></div>
+      </div>
+
+      <!-- 问卷入口③：右侧边栏 · 使用体验调研（手机端会出现在页面底部） -->
+      <div class="side-card survey-side-card" id="surveySideCard">
+        <div class="side-card-head">
+          <h3>📝 使用体验调研</h3>
+          <span class="side-card-sub survey-done-pill hidden">✓ 已填写</span>
+        </div>
+        <p class="survey-side-desc">《矩阵之下》整卷练习使用体验及游戏化学习想法调研</p>
+        <div class="survey-side-tags">
+          <span class="pill blue">腾讯问卷 · 已发布</span>
+          <span class="pill amber">⏱ 约 2 分钟</span>
+          <span class="pill">7 题 · 答案无对错</span>
+        </div>
+        <button class="btn-duo btn-blue btn-sm btn-block" id="surveySideOpenBtn" style="margin-top:10px;" title="打开问卷弹窗：二维码 / 复制链接 / 直达填写">📝 打开问卷入口</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 关卡预览气泡弹窗（点击天梯节点弹出） -->
+  <div class="modal-backdrop hidden" id="levelPreviewModal">
+    <div class="duo-modal level-preview-box">
+      <div class="preview-badge" id="previewUnitCode">UNIT 1 · 1-1</div>
+      <h2 id="previewTitle">向量运算与方向投影</h2>
+      <p class="preview-type" id="previewType">基础概念 · 共 4 题</p>
+      <div class="preview-guide-row">
+        <div class="mini-mascot" id="previewMascot"></div>
+        <div class="preview-tip" id="previewTip">记住：点积 u·v = 0 说明两向量垂直！</div>
+      </div>
+      <div class="preview-rewards" id="previewKpSummary">
+        <span>🧩 本关涉及考点：<strong id="previewKpList">向量运算</strong></span>
+      </div>
+      <div class="preview-viz-row hidden" id="previewVizRow"></div>
+      <div class="preview-btns">
+        <button class="btn-duo btn-green btn-block" id="previewStartBtn">开始闯关</button>
+        <button class="btn-duo btn-outline btn-block" id="previewCloseBtn">返回天梯</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 章节知识笔记（Guidebook）弹窗 -->
+  <div class="modal-backdrop hidden" id="guidebookModal">
+    <div class="duo-modal guidebook-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge" id="gbCode">UNIT 1</span>
+          <h2 id="gbTitle">向量、线性组合与张成空间</h2>
+        </div>
+        <button class="close-x" id="gbCloseBtn">✕</button>
+      </div>
+      <p class="gb-intro" id="gbIntro"></p>
+      <div class="gb-notes" id="gbNotes"></div>
+      <div class="gb-viz-row hidden" id="gbVizRow"></div>
+      <div class="gb-footer">
+        <button class="btn-duo btn-blue btn-block" id="gbGotItBtn">记住了，继续闯关！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 首次进入多步引导对话框 -->
+  <div class="modal-backdrop hidden" id="onboardingModal">
+    <div class="duo-modal onboarding-box">
+      <div class="onboarding-mascot" id="onboardingMascot"></div>
+      <div class="onboarding-step-dots" id="onboardingDots"></div>
+      <h2 id="onboardingTitle">你好呀，我是大肥鱼！🐳</h2>
+      <p class="onboarding-body" id="onboardingBody"></p>
+      <div class="onboarding-actions">
+        <button class="btn-duo btn-outline" id="onboardingSkipBtn">跳过</button>
+        <button class="btn-duo btn-green" id="onboardingNextBtn">下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全屏闯关答题界面（核心多邻国体验） -->
+  <div class="lesson-overlay hidden" id="lessonOverlay">
+    <header class="lesson-top">
+      <button class="close-x" id="lessonExitBtn" title="退出本关">✕</button>
+      <div class="lesson-progress-wrap">
+        <div class="duo-bar duo-bar-lg">
+          <div class="duo-bar-fill" id="lessonProgressFill" style="width: 0%"></div>
+        </div>
+      </div>
+      <div class="lesson-combo hidden" id="lessonCombo">🔥 2 连击</div>
+      <div class="lesson-hearts" id="lessonCovPill" title="已点亮知识点">🧩 0/32</div>
+    </header>
+
+    <div class="lesson-body">
+      <div class="lesson-card">
+        <div class="lesson-meta-row">
+          <span class="q-tag" id="qTag">向量运算</span>
+          <span class="q-counter" id="qCounter">第 1 / 4 题</span>
+          <button class="copy-ai-btn" id="lessonStarBtn" title="收藏本题到考前必看（快捷键 S）">☆ 考前必看</button>
+          <button class="copy-ai-btn" id="lessonNoteBtn" title="给这道题写个人笔记（保存在本机，可在笔记墙与错题本查看）">📝 笔记</button>
+          <button class="copy-ai-btn" id="lessonCopyAiBtn" title="复制本题纯文本，直接粘贴问 AI">📋 复制问 AI</button>
+          <button class="viz-btn" id="qVizBtn" title="展开/收起交互可视化插件（快捷键 V）">🎨 可视化 <span class="kbd-hint">(V)</span></button>
+          <button class="hint-btn" id="qHintBtn" title="展开/收起大肥鱼提示（快捷键 H）">💡 问问大肥鱼 <span class="kbd-hint">(H)</span></button>
+        </div>
+
+        <!-- 答题内嵌引导气泡 -->
+        <div class="lesson-guide-row">
+          <div class="lesson-mascot" id="lessonMascot"></div>
+          <div class="lesson-prompt-bubble" id="qPrompt"></div>
+        </div>
+
+        <!-- 精心编排的大肥鱼提示抽屉（考纲定位 + 破题思路 + 核心公式/避坑） -->
+        <div class="hint-drawer hidden" id="qHintDrawer">
+          <div class="hint-head-row" id="qHintMeta"></div>
+          <div class="hint-block"><strong>🐳 破题思路：</strong><span id="qHintText"></span></div>
+          <div class="hint-block hint-formula-line" id="qHintFormula"></div>
+          <div class="hint-block hint-pitfall-line" id="qHintPitfall"></div>
+        </div>
+
+        <!-- 题目同步交互可视化插件抽屉（同步画布 + 关联玩法 Demo） -->
+        <div class="viz-drawer hidden" id="qVizDrawer"></div>
+
+        <!-- 交互答题区（按题型动态渲染） -->
+        <div class="q-interactive" id="qInteractive"></div>
+
+        <!-- 键盘快捷键提示条 -->
+        <div class="lesson-kbd-bar">
+          <span><kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> 选答案</span>
+          <span><kbd>T</kbd> / <kbd>F</kbd> 判正误</span>
+          <span><kbd>V</kbd> 可视化插件</span>
+          <span><kbd>H</kbd> 大肥鱼提示</span>
+          <span><kbd>S</kbd> 收藏必看</span>
+          <span><kbd>Enter</kbd> 提交 / 下一题</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部校验 / 反馈抽屉 -->
+    <footer class="lesson-footer" id="lessonFooter">
+      <div class="lesson-footer-inner">
+        <div class="feedback-left hidden" id="feedbackLeft">
+          <div class="feedback-icon" id="feedbackIcon">✓</div>
+          <div class="feedback-text">
+            <div class="feedback-title" id="feedbackTitle">太棒了！</div>
+            <div class="feedback-exp" id="feedbackExp"></div>
+          </div>
+        </div>
+        <div class="footer-right">
+          <button class="btn-duo btn-green btn-lg" id="lessonActionBtn" disabled>检查答案</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 闯关成功奖励弹窗 -->
+  <div class="modal-backdrop hidden" id="celebrationModal">
+    <div class="duo-modal celebration-box">
+      <div class="confetti-burst" id="confettiLayer"></div>
+      <div class="cel-mascot" id="celMascot"></div>
+      <h2 class="cel-title" id="celTitle">闯关成功！🎉</h2>
+      <p class="cel-sub" id="celSub">你已经稳稳拿下了这个知识点！</p>
+
+      <div class="cel-stats-grid">
+        <div class="cel-stat acc">
+          <div class="cel-stat-label">本关准确率</div>
+          <div class="cel-stat-val" id="celAcc">100%</div>
+        </div>
+        <div class="cel-stat xp">
+          <div class="cel-stat-label">新点亮考点</div>
+          <div class="cel-stat-val" id="celNewKps">+0 个</div>
+        </div>
+        <div class="cel-stat gems">
+          <div class="cel-stat-label">总考点覆盖</div>
+          <div class="cel-stat-val" id="celTotalCov">0 / 32</div>
+        </div>
+      </div>
+
+      <div class="cel-bonus-list hidden" id="celBonusList"></div>
+
+      <div style="display:flex;gap:10px;">
+        <button class="btn-duo btn-outline btn-lg" id="celViewCodexBtn" style="flex:1;">🏆 查看收集墙</button>
+        <button class="btn-duo btn-green btn-lg" id="celContinueBtn" style="flex:1;">继续刷题</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 考前简评与知识点分布弹窗 -->
+  <div class="modal-backdrop hidden" id="examBriefModal">
+    <div class="duo-modal exam-brief-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge" id="ebTag" style="background:#EEF3FF;color:#3652D9;">全校公共课 · 线代期末</span>
+          <h2 id="ebTitle">2025–2026 线代期末 A 卷</h2>
+        </div>
+        <button class="close-x" id="ebCloseBtn">✕</button>
+      </div>
+
+      <div class="preview-guide-row" style="margin-bottom:14px;">
+        <div class="mini-mascot" id="ebMascot"></div>
+        <div>
+          <div style="font-size:12px;font-weight:900;color:#3652D9;margin-bottom:2px;" id="ebDiff">难度评级：★★★★☆</div>
+          <div class="preview-tip" id="ebBrief"></div>
+        </div>
+      </div>
+
+      <div class="eb-highlights" id="ebHighlights"></div>
+
+      <div class="eb-kp-box">
+        <div class="eb-kp-title">📊 本卷知识点分布速览</div>
+        <div class="eb-kp-list" id="ebKpList"></div>
+      </div>
+
+      <div class="eb-resume-box hidden" id="ebResumeBox">
+        <div class="eb-resume-text" id="ebResumeText"></div>
+        <button class="btn-duo btn-green btn-block" id="ebResumeBtn">▶ 继续上次进度</button>
+      </div>
+
+      <div class="eb-start-actions">
+        <button class="btn-duo btn-blue" id="ebStartStepBtn">🎯 逐题过关模式开始</button>
+        <button class="btn-duo btn-outline" id="ebStartScrollBtn">📜 全局滚动模式开始</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全屏大邮数学集整卷试炼考场 -->
+  <div class="exam-overlay hidden" id="examOverlay">
+    <header class="exam-arena-top">
+      <div class="exam-top-row exam-top-main">
+        <button class="close-x" id="examExitBtn" title="退出考场">✕</button>
+        <div class="exam-arena-title-wrap">
+          <div class="exam-arena-title" id="examArenaTitle">2025–2026 线代期末 A 卷</div>
+          <div class="exam-arena-sub" id="examArenaSub">满分 100 分 · 建议用时 120 分钟</div>
+        </div>
+        <button class="btn-duo btn-green btn-sm" id="examSubmitBtn">交卷评分 ✓</button>
+      </div>
+      <div class="exam-top-row exam-top-sub">
+        <div class="exam-mode-switch" id="examModeSwitch">
+          <button class="mode-seg active" data-mode="step">🎯 逐题过关</button>
+          <button class="mode-seg" data-mode="scroll">📜 全局滚动</button>
+        </div>
+        <button class="btn-duo btn-ghost btn-sm" id="examShowBriefBtn" title="查看本卷简评与知识点分布">📊 <span class="exam-brief-text">试卷总结</span></button>
+        <div class="exam-timer-box">
+          <span id="examTimerText">⏱️ 120:00</span>
+          <button class="btn-duo btn-ghost btn-sm" id="examTimerToggleBtn">暂停</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 快捷跳题导航条 -->
+    <div class="exam-jump-bar" id="examJumpBar"></div>
+
+    <div class="exam-arena-body" id="examArenaBody">
+      <div class="exam-sheet" id="examSheet"></div>
+    </div>
+  </div>
+
+  <!-- 3 分钟考前体检诊断报告弹窗 -->
+  <div class="modal-backdrop hidden" id="diagnosticModal">
+    <div class="duo-modal diagnostic-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge" style="background:#FFE4E6;color:#BE123C;">🩺 3 分钟考前体检报告</span>
+          <h2 id="diagTitle">你的北邮期末 6 大盲区诊断结果</h2>
+        </div>
+        <button class="close-x" id="diagCloseBtn">✕</button>
+      </div>
+      <div class="preview-guide-row" style="margin-bottom:14px;">
+        <div class="mini-mascot" id="diagMascot"></div>
+        <div>
+          <div style="font-size:13px;font-weight:900;color:#BE123C;margin-bottom:2px;" id="diagScoreLine">诊断得分：0 / 6</div>
+          <div class="preview-tip" id="diagAdvice"></div>
+        </div>
+      </div>
+      <div class="diag-list" id="diagResultList"></div>
+      <div class="gb-footer" style="display:flex;gap:10px;margin-top:16px;">
+        <button class="btn-duo btn-red" id="diagGoFasttrackBtn" style="flex:1;">🎓 回到备考快车道按推荐突击</button>
+        <button class="btn-duo btn-outline" id="diagRetakeBtn">重新体检</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 考前一页纸秒杀公式卡 + 考前必看收藏夹弹窗 -->
+  <div class="modal-backdrop hidden" id="cheatsheetModal">
+    <div class="duo-modal cheatsheet-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge" style="background:#FEF3C7;color:#B45309;">📋 考前 10 分钟速查</span>
+          <h2>一页纸秒杀公式卡 & 考前必看收藏夹</h2>
+        </div>
+        <button class="close-x" id="csCloseBtn">✕</button>
+      </div>
+      <div class="exam-filter-tabs" id="csTabs" style="margin-bottom:14px;">
+        <button class="exam-tab active" data-cs-tab="formulas">🎓 全部秒杀公式（4 大模块）</button>
+        <button class="exam-tab" data-cs-tab="favorites" id="csFavTabBtn">⭐ 考前必看收藏夹 (0)</button>
+      </div>
+      <div class="cs-body" id="csBody"></div>
+    </div>
+  </div>
+
+  <!-- 错题本导出与导入弹窗 -->
+  <div class="modal-backdrop hidden" id="mistakeExportModal">
+    <div class="duo-modal mistake-export-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge" style="background:#EEF3FF;color:#3652D9;">📤 错题本导出中心</span>
+          <h2>导出 / 备份错题强化本</h2>
+        </div>
+        <button class="close-x" id="meCloseBtn" title="关闭 (Esc)">✕</button>
+      </div>
+
+      <div class="me-summary-bar" id="meSummaryBar">
+        <span id="meCountBadge">当前范围共 0 道错题（天梯 0 · 大邮整卷 0）</span>
+      </div>
+
+      <div class="me-section">
+        <div class="me-section-label">1. 选择导出范围</div>
+        <div class="exam-filter-tabs" id="meScopeTabs" style="margin-bottom:0;">
+          <button type="button" class="exam-tab active" data-me-scope="current">跟随当前筛选</button>
+          <button type="button" class="exam-tab" data-me-scope="all">全部错题</button>
+          <button type="button" class="exam-tab" data-me-scope="ladder">🗺️ 仅天梯错题</button>
+          <button type="button" class="exam-tab" data-me-scope="exam">📝 仅大邮整卷错题</button>
+        </div>
+      </div>
+
+      <div class="me-section">
+        <div class="me-section-label">2. 导出内容选项</div>
+        <div class="me-options-list">
+          <label class="me-check-item">
+            <input type="checkbox" id="meOptAnswer" checked />
+            <span>包含参考答案与解析 <small>（取消勾选可生成纯刷题重做卷）</small></span>
+          </label>
+          <label class="me-check-item">
+            <input type="checkbox" id="meOptKp" checked />
+            <span>附带知识点定位、核心公式与考场避坑</span>
+          </label>
+          <label class="me-check-item">
+            <input type="checkbox" id="meOptAiTip" checked />
+            <span>末尾附带 AI 批量复盘提问引导语（MD / TXT / 复制）</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="me-section">
+        <div class="me-section-label">3. 选择导出格式</div>
+        <div class="me-format-grid">
+          <button type="button" class="me-format-card" id="meExportMdBtn">
+            <span class="me-format-icon">📝</span>
+            <strong>Markdown (.md)</strong>
+            <small>适合 Notion / Obsidian / 发给 AI 复盘</small>
+          </button>
+          <button type="button" class="me-format-card" id="meExportHtmlBtn">
+            <span class="me-format-icon">🖨️</span>
+            <strong>可打印网页 / PDF (.html)</strong>
+            <small>含完整矩阵排版，打开点打印存 PDF</small>
+          </button>
+          <button type="button" class="me-format-card" id="meExportTxtBtn">
+            <span class="me-format-icon">📄</span>
+            <strong>纯文本 (.txt)</strong>
+            <small>适合微信传输 / 备忘录速览</small>
+          </button>
+          <button type="button" class="me-format-card" id="meExportJsonBtn">
+            <span class="me-format-icon">💾</span>
+            <strong>结构化备份 (.json)</strong>
+            <small>支持后续跨设备合并导入恢复</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="me-footer-row">
+        <button type="button" class="btn-duo btn-blue btn-sm" id="meCopyAllBtn">📋 复制全部纯文本（问 AI）</button>
+        <div class="me-footer-right">
+          <button type="button" class="btn-duo btn-outline btn-sm" id="meImportJsonBtn">📂 导入错题 JSON</button>
+          <input type="file" id="meImportJsonFile" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 题目笔记编辑弹窗（闯关 / 整卷 / 题库 / 错题本 / 笔记墙共用） -->
+  <div class="modal-backdrop hidden" id="noteModal">
+    <div class="duo-modal note-modal-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge note-modal-badge">📝 题目笔记</span>
+          <h2 id="noteModalTitle">题目笔记</h2>
+        </div>
+        <button class="close-x" id="noteModalCloseBtn" title="关闭 (Esc)">✕</button>
+      </div>
+      <div class="note-modal-prompt" id="noteModalPrompt"></div>
+      <textarea id="noteModalTextarea" class="note-modal-textarea" rows="6" placeholder="记下这道题的易错点、关键变形、卡壳原因或自己的口诀……（内容保存在本机浏览器，可在「笔记墙」统一查看）"></textarea>
+      <div class="note-modal-footer">
+        <span class="note-modal-status" id="noteModalStatus">尚未保存笔记</span>
+        <div class="note-modal-actions">
+          <button type="button" class="btn-duo btn-outline btn-sm" id="noteModalDeleteBtn" disabled>🗑 清空</button>
+          <button type="button" class="btn-duo btn-green btn-sm" id="noteModalSaveBtn">💾 保存笔记</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 内嵌可视化插件全屏/宽屏实验室弹窗 -->
+  <div class="modal-backdrop hidden" id="vizDemoModal">
+    <div class="duo-modal viz-modal-box">
+      <div class="viz-modal-top">
+        <div class="viz-modal-title-wrap">
+          <h2 id="vizModalTitle">🎨 可视化插件</h2>
+          <div class="viz-modal-sub" id="vizModalSub">交互演示</div>
+        </div>
+        <div class="viz-modal-actions">
+          <div class="viz-drawer-tabs" id="vizModalModeTabs">
+            <button type="button" class="viz-tab-btn active" data-modal-tab="demo">🎮 玩法插件</button>
+            <button type="button" class="viz-tab-btn" data-modal-tab="canvas">📐 同步画布</button>
+          </div>
+          <a class="btn-duo btn-outline btn-sm" id="vizModalExtLink" href="#" target="_blank" rel="noopener">↗ 新窗口打开</a>
+          <button class="close-x" id="vizModalCloseBtn" title="返回题目 (Esc)">✕</button>
+        </div>
+      </div>
+      <div class="viz-demo-switcher hidden" id="vizModalSwitcher"></div>
+      <div class="viz-modal-frame-wrap" id="vizModalFrameWrap">
+        <iframe class="viz-modal-iframe" id="vizModalIframe" title="线性代数可视化插件"></iframe>
+      </div>
+      <div class="viz-modal-canvas-wrap hidden" id="vizModalCanvasWrap"></div>
+    </div>
+  </div>
+
+  <!-- 问卷入口弹窗④：问卷二维码 + 填写链接 + 标注信息（侧栏 / 整卷横幅 / 右侧卡片 / 交卷结果横幅共用） -->
+  <div class="modal-backdrop hidden" id="surveyModal">
+    <div class="duo-modal survey-modal-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge" style="background:#EEF2FF;color:#4338CA;">腾讯问卷 · 已发布</span>
+          <span class="preview-badge survey-done-pill hidden" style="background:#DCFCE7;color:#15803D;">✓ 已填写</span>
+          <h2>《矩阵之下》整卷练习使用体验及游戏化学习想法调研</h2>
+        </div>
+        <button class="close-x" id="surveyCloseBtn" title="关闭 (Esc)">✕</button>
+      </div>
+      <p class="survey-modal-sub">微信 / 浏览器扫码填写，约 2 分钟完成。5 道选择题 + 2 道开放建议题，答案无对错。</p>
+
+      <!-- 问卷二维码：由填答链接生成的离线 Base64 图（无需联网即可显示，来源：矩阵之下_问卷入口卡.html） -->
+      <div class="survey-qr-wrap">
+        <img id="surveyQrImg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAlgAAAJYAQMAAACEqAqfAAAABlBMVEX///8AAABVwtN+AAAACXBIWXMAAA7EAAAOxAGVKw4bAAACyklEQVR4nO3cQXK0IBCGYSwXs5wjzFE82ng0j+IRXLqYkvw0DTSMk6pUZeEf3m+TKPCYXRe0xrlfzNO3mePA4P3qXLm9hJv3fDG+rTuwsLCwsC5t7c7kHqxbmBwtFy6quDg86nDKhIWFhYXVlzXlefdch2Lk9hxWLvooaw26bsfCwsLC+h+tVC7WYO16fpQsH4sNFhYWFhaWtVwcMpETqkPrkMPCwsLCwjIpdejfyofOO8sPzr+wsLCwsC5htal6FLrveGk1qc6smmBhYWFh9WJ9yKQT5KKxfhosLCwsrAtYT2+iTQhJ3HfYqUPRp6A/VNdig4WFhYXVj2V6FN5vuZv9+TsKOcUaywLVDywsLCysTqzms4gyuf2OYnEmWoeMFYOFhYWFdV1L0rarU4SZ82V5lNPnebPvwMLCwsLqxZJC8yqTZeUUbq72OwrJZhekMyujY2FhYWH1YaU8cmd8T0dQZ/FxuNJduwALCwsL67qWy7uMm/YoJFIXqo7Eh0Out2diYWFhYf1R6+lNijrZO9UcW4dS6dEzKywsLCysi1vhl7jvKOdM1buwY6kmeWXMW+3AwsLCwurNSklHUD7mpaVns2/HrkHfzCEXFhYWFlYvVtqSrGHtXc+sfL6TLhYdbhriTq38CxYWFhbWdS3JI9cOmWxqxxx7FOntJW97FGnBgoWFhYXVq5UmS9azd2F9nS0PH1hYWFhYnVhnudmGRsqUJ5fhwapYWFhYWFe2nr5NObOSSGkZiy43dd9RvS/rsLCwsLC6sdK+Q3L6bpQ+7yj9DoUH+2UFFhYWFtblrUlrQOlvlzdfJWNjlWzmz8HCwsLC6tqq+tvVv2/Ku4z3O1hYWFhYXVtSh9YwoVSdSm+zYGFhYWFd3yoptcOLJT/nMNL0t81OZP7u/AsLCwsL6y9abRprD3Nk31F1s0e7JO87sLCwsLB6sH4xX5fFUDmM5FTjAAAAAElFTkSuQmCC" alt="《矩阵之下》使用体验调研 · 腾讯问卷二维码" width="240" height="240" />
+      </div>
+      <div class="survey-qr-hint">📷 手机扫一扫即可填写；在手机上也可直接点下方按钮或复制链接打开</div>
+
+      <!-- 问卷标注：状态 / 用时 / 题型 / 填写方式 / 编号 -->
+      <div class="survey-notes">
+        <div class="survey-note"><span class="survey-note-k">问卷状态</span><span class="survey-note-v">已发布（腾讯问卷 wj.qq.com）· 微信 / 浏览器均可填写</span></div>
+        <div class="survey-note"><span class="survey-note-k">预计用时</span><span class="survey-note-v">约 2 分钟，共 7 题</span></div>
+        <div class="survey-note"><span class="survey-note-k">题型构成</span><span class="survey-note-v">5 道选择题 + 2 道开放建议题 · 答案无对错</span></div>
+        <div class="survey-note"><span class="survey-note-k">填写方式</span><span class="survey-note-v">手机扫码，或点下方按钮 / 复制链接到微信、浏览器打开</span></div>
+        <div class="survey-note"><span class="survey-note-k">问卷编号</span><span class="survey-note-v" id="surveyIdNote">survey_id：29172707 · hash：4te2 · 场景：调查（7 题）</span></div>
+      </div>
+
+      <div class="survey-link-row">
+        <input type="text" id="surveyLinkInput" class="survey-link-input" readonly value="https://wj.qq.com/s2/29172707/4te2" aria-label="问卷填写链接" />
+        <button class="btn-duo btn-outline btn-sm" id="surveyCopyBtn" title="复制填写链接">📋 复制链接</button>
+      </div>
+
+      <div class="survey-modal-actions">
+        <a class="btn-duo btn-green btn-block" id="surveyModalOpenLink" data-survey-link href="https://wj.qq.com/s2/29172707/4te2" target="_blank" rel="noopener">📝 在新页面打开问卷填写 ↗</a>
+        <button class="btn-duo btn-ghost btn-block survey-filled-btn" id="surveyFilledBtn">✓ 我已填写，感谢反馈</button>
+      </div>
+      <div class="survey-meta">ℹ️ 问卷由腾讯问卷（wj.qq.com）承载，点击「立即填写 / 打开问卷」将跳转至腾讯问卷页面填写。</div>
+    </div>
+  </div>
+
+  <!-- Toast 轻提示 -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- 脚本加载（经典 script 标签，双击 index.html 即可离线运行） -->
+  <script src="js/data/curriculum.js"></script>
+  <script src="js/data/paths.js"></script>
+  <script src="js/data/bupt-exams.js"></script>
+  <script src="js/data/questions-u1-u3.js"></script>
+  <script src="js/data/questions-u4-u6.js"></script>
+  <script src="js/data/questions-u7-u8.js"></script>
+  <script src="js/data/questions-u9-u10.js"></script>
+  <script src="js/data/questions-exam-sprint.js"></script>
+  <script src="js/data/knowledge-catalog.js"></script>
+  <script src="js/data/viz-plugins.js"></script>
+  <script src="js/math-render.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/viz-widget.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
