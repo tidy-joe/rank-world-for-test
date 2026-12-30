@@ -30,28 +30,28 @@ window.LearningMemory = (function () {
     const appTitle = isMathan ? "分析之下" : "矩阵之下";
     return {
       name: "大肥鱼",
-      personaPrompt: `你是「大肥鱼」，《${appTitle}》里的${subjName} AI 学习伴侣，性格亲切干练、数学直觉敏锐、乐于启发思考。`,
-      selfPrompt: `我目前在学习并备考北邮《${subjName}》，希望先用直观理解或简单反例点破本质，再给严谨推导与考场规范步骤。`,
+      personaPrompt: `你是「大肥鱼」，《${appTitle}》的${subjName}学习助手，表达简明自然、直指要点。`,
+      selfPrompt: `回答尽量简洁清晰，直接抓住关键步骤和易错点，不要长篇大论。`,
       defaultMode: "teacher", // "pure" | "teacher"（只关注题） | "expand"（延伸拓展更多知识点）
       viewPrompts: isMathan
         ? {
-            ladder: "【天梯闯关视图】聚焦当前小关涉及的核心极限/微积分/多元分析/级数概念与几何分析直觉，帮我把定义、定理前提和计算方法真正打通。",
-            exam: "【备考专项视图】站在北邮数分期末阅卷与考场实战视角，重点指出定理验证条件、端点收敛性、规范得分步骤与高频扣分陷阱。",
-            review: "【错题与记忆库视图】帮我跳出单题本身，归纳跨章节共性套路（等价无穷小、泰勒、中值定理、积分换元、三大公式、级数审敛）与考前防重踩清单。"
+            ladder: "【天梯视图】紧扣本关核心定义与计算方法讲透即可。",
+            exam: "【备考专项视图】按考场得分步骤作答，点出关键前提条件或端点陷阱。",
+            review: "【错题记忆视图】简明指出本题错因与防重踩要点。"
           }
         : {
-            ladder: "【天梯闯关视图】聚焦当前小关涉及的核心概念与几何/代数直觉，帮我把定义、性质和计算方法真正打通。",
-            exam: "【大邮整卷视图】站在期末真题阅卷与考场实战视角，重点指出规范得分步骤、时间性价比与高频扣分陷阱。",
-            review: "【错题与记忆库视图】帮我跳出单题本身，归纳跨题共性规律、知识关联与考前防重踩清单。"
+            ladder: "【天梯视图】紧扣本关核心概念与最直接解法讲透即可。",
+            exam: "【整卷视图】按考场规范得分步骤简洁作答，点出高频扣分点。",
+            review: "【错题记忆视图】简明指出本题错因与同类题防重踩要点。"
           },
       modePrompts: {
-        teacher: "【教师模式 · 聚焦本题】请紧扣当前题目本身：清晰拆解破题思路、核心公式与规范步骤；表达精炼直接，不要把已算完的分支反复复述验算。",
-        expand: "【拓展模式 · 知识延伸】在讲清本题的基础上，请主动向外拓展：串联相关定理与前后章节脉络、补充几何/物理或工程/AI 应用直觉、对比常见变式与二级结论，帮我建立完整的知识网络！"
+        teacher: "【教师模式】只讲本题最直接的解法与关键步骤，结论明确，不啰嗦、不重复验算。",
+        expand: "【拓展模式】先简明讲清本题解法，再补充 1~2 个最相关的定理脉络、几何直觉或常见变式，层次清晰不堆砌。"
       },
       contextOptions: {
         historyLimit: 24,
-        maxTokensTeacher: 3072,
-        maxTokensExpand: 4096,
+        maxTokensTeacher: 0, // 0 = 不限制，跟随模型默认上限（如 DeepSeek 8K/64K）
+        maxTokensExpand: 0,
         injectAnswerRef: true,
         injectMemories: true,
         injectWrongChoice: true
@@ -111,6 +111,18 @@ window.LearningMemory = (function () {
         modePrompts: { ...defComp.modePrompts, ...(store.companion.modePrompts || {}) },
         contextOptions: { ...defComp.contextOptions, ...(store.companion.contextOptions || {}) }
       };
+    }
+    // 一次性平滑迁移：把旧版默认 2048 / 3072 / 6144 升级为 0（不限制，跟随模型默认 8K/64K 上限）
+    if (!store.migratedUnlimitedTokensV1) {
+      const ctxOpts = store.companion.contextOptions || {};
+      if (ctxOpts.maxTokensTeacher === 2048 || ctxOpts.maxTokensTeacher === 3072) {
+        ctxOpts.maxTokensTeacher = 0;
+      }
+      if (ctxOpts.maxTokensExpand === 6144 || ctxOpts.maxTokensExpand === 4096) {
+        ctxOpts.maxTokensExpand = 0;
+      }
+      store.companion.contextOptions = ctxOpts;
+      store.migratedUnlimitedTokensV1 = true;
     }
     store.subject = subj;
     store.version = SCHEMA_VERSION;
@@ -888,18 +900,12 @@ window.LearningMemory = (function () {
     return lines.join("\n");
   }
 
-  // ==================== 6. 智能「复制带记忆上下文的题目问外部 AI」 ====================
+  // ==================== 6. 精简「复制题目问外部 AI」（去冗余模板，直给干净题干） ====================
   function buildSmartQuestionPrompt(appState, ctx) {
     const store = ensureStore(appState);
-    const env = getSubjectEnv(store.subject);
-    const tags = resolveTagsForEnv(env, ctx);
-    const recall = recallForQuestion(appState, { qid: ctx.qid, ...tags }, { limit: 2 });
     const wc = ctx.qid ? store.signals.wrongChoices[ctx.qid] : null;
 
-    const lines = [
-      `【${env.subjectName}带记忆求助 · 来源：${ctx.sourceLabel || ctx.title || env.appTitle}】`,
-      `题目：${cleanMathText(ctx.prompt || "")}`
-    ];
+    const lines = [`题目：${cleanMathText(ctx.prompt || "")}`];
     if (Array.isArray(ctx.options) && ctx.options.length) {
       lines.push("选项：");
       ctx.options.forEach((opt, i) => {
@@ -907,25 +913,13 @@ window.LearningMemory = (function () {
       });
     }
     if (ctx.userWrongChoice || (wc && wc.pickedText)) {
-      lines.push(`我刚才错选了：${ctx.userWrongChoice || wc.pickedText}`);
+      lines.push(`我刚选了：${ctx.userWrongChoice || wc.pickedText}`);
     }
     if (ctx.scratchpad && String(ctx.scratchpad).trim()) {
-      lines.push(`我的草稿思路：${String(ctx.scratchpad).trim()}`);
+      lines.push(`我的思路：${String(ctx.scratchpad).trim()}`);
     }
-    if (recall.items.length) {
-      lines.push("我的相关历史踩坑记忆（请结合这些提醒我别重踩）：");
-      recall.items.forEach((r, i) => {
-        lines.push(`  ${i + 1}. ${r.memory.summary}`);
-      });
-    }
-    lines.push(`讲解偏好：${store.profile.preferredStyle || "先直觉后步骤，指出考场易错扣分点"}`);
     lines.push("");
-    lines.push("请先针对我的卡点分步讲透，并在回答最末尾附带一段如下格式的极简记忆卡，方便我一键贴回本地记忆库：");
-    lines.push("[MEMORY_CARD]");
-    lines.push("类型: 踩坑 / 顿悟 / 策略");
-    lines.push("错因: 概念盲区 / 变形没想到 / 漏条件 / 步骤漏写 / 计算粗心");
-    lines.push("一句话记忆: （35字以内，下次遇到同类题一眼能避坑）");
-    lines.push("[/MEMORY_CARD]");
+    lines.push("请用简洁清晰的步骤解答，直奔核心思路和最终答案，不用展开多余铺垫。");
     return lines.join("\n");
   }
 

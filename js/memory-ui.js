@@ -1311,9 +1311,12 @@ window.LinalgMemoryUI = (function () {
     const ctxHintEl = document.getElementById("tutorCtxHint");
     if (ctxHintEl) {
       const histN = Number(ctxOpts.historyLimit) || 24;
-      const maxTok = (tutorMode === "expand" || tutorMode === "pure") ? (Number(ctxOpts.maxTokensExpand) || 4096) : (Number(ctxOpts.maxTokensTeacher) || 2048);
+      const rawTok = (tutorMode === "expand" || tutorMode === "pure")
+        ? Number(ctxOpts.maxTokensExpand || 0)
+        : Number(ctxOpts.maxTokensTeacher || 0);
+      const tokLabel = rawTok > 0 ? `最大输出 ${rawTok}` : "最大输出 不限（模型默认）";
       const modeName = tutorMode === "pure" ? "🫧 纯净模式（仅发题目信息，零额外提示词）" : (tutorMode === "expand" ? "🚀 拓展模式" : "👨‍🏫 教师模式");
-      ctxHintEl.textContent = `${modeName} · 记忆近 ${histN} 条 · 最大输出 ${maxTok}`;
+      ctxHintEl.textContent = `${modeName} · 记忆近 ${histN} 条 · ${tokLabel}`;
     }
 
     renderTutorChatMessages(messages, configured, compName, subj);
@@ -1621,8 +1624,8 @@ window.LinalgMemoryUI = (function () {
     const hist = Number(ctxOpts.historyLimit) || 24;
     document.getElementById("compHistRange").value = String(hist);
     document.getElementById("compHistVal").textContent = String(hist);
-    document.getElementById("compMaxTokTeacher").value = String(ctxOpts.maxTokensTeacher || 2048);
-    document.getElementById("compMaxTokExpand").value = String(ctxOpts.maxTokensExpand || 4096);
+    document.getElementById("compMaxTokTeacher").value = String(ctxOpts.maxTokensTeacher != null ? ctxOpts.maxTokensTeacher : 0);
+    document.getElementById("compMaxTokExpand").value = String(ctxOpts.maxTokensExpand != null ? ctxOpts.maxTokensExpand : 0);
     document.getElementById("compInjAns").checked = ctxOpts.injectAnswerRef !== false;
     document.getElementById("compInjMem").checked = ctxOpts.injectMemories !== false;
     document.getElementById("compInjWrong").checked = ctxOpts.injectWrongChoice !== false;
@@ -1671,8 +1674,8 @@ window.LinalgMemoryUI = (function () {
       },
       contextOptions: {
         historyLimit: Number(document.getElementById("compHistRange").value) || 24,
-        maxTokensTeacher: Number(document.getElementById("compMaxTokTeacher").value) || 2048,
-        maxTokensExpand: Number(document.getElementById("compMaxTokExpand").value) || 4096,
+        maxTokensTeacher: Number(document.getElementById("compMaxTokTeacher").value || 0),
+        maxTokensExpand: Number(document.getElementById("compMaxTokExpand").value || 0),
         injectAnswerRef: document.getElementById("compInjAns").checked,
         injectMemories: document.getElementById("compInjMem").checked,
         injectWrongChoice: document.getElementById("compInjWrong").checked

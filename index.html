@@ -1483,19 +1483,22 @@
             <div>
               <label class="ai-field-label">教师模式最大输出</label>
               <select id="compMaxTokTeacher" class="duo-select-sm">
-                <option value="1500">1500 tokens（精炼）</option>
-                <option value="2048">2048 tokens（标准推荐）</option>
-                <option value="3072">3072 tokens（详尽）</option>
-                <option value="4096">4096 tokens（超长）</option>
+                <option value="0">不限制（推荐 · 跟随模型默认 8K~64K）</option>
+                <option value="2048">2048 tokens（精炼）</option>
+                <option value="4096">4096 tokens</option>
+                <option value="8192">8192 tokens（非思考满额）</option>
+                <option value="16384">16384 tokens（思考模型）</option>
+                <option value="32768">32768 tokens（深度长推）</option>
               </select>
             </div>
             <div>
               <label class="ai-field-label">拓展模式最大输出</label>
               <select id="compMaxTokExpand" class="duo-select-sm">
-                <option value="2048">2048 tokens</option>
-                <option value="3072">3072 tokens</option>
-                <option value="4096">4096 tokens（推荐）</option>
-                <option value="6144">6144 tokens（深度长文）</option>
+                <option value="0">不限制（推荐 · 跟随模型默认 8K~64K）</option>
+                <option value="4096">4096 tokens</option>
+                <option value="8192">8192 tokens（非思考满额）</option>
+                <option value="16384">16384 tokens（思考模型）</option>
+                <option value="32768">32768 tokens（深度长推）</option>
               </select>
             </div>
           </div>

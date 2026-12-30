@@ -266,9 +266,11 @@ window.LinalgAITutor = (function () {
       model: cfg.model,
       messages,
       temperature,
-      max_tokens: maxTokens,
       stream: !!stream
     };
+    if (maxTokens && maxTokens > 0) {
+      body.max_tokens = maxTokens;
+    }
 
     let resp;
     try {
@@ -425,8 +427,8 @@ window.LinalgAITutor = (function () {
         parts.push("选项：" + ctx.options.map((o, i) => `${String.fromCharCode(65 + i)}. ${clean(o)}`).join(" | "));
       }
       if (ctxOpts.injectAnswerRef !== false) {
-        if (ctx.answerSummary) parts.push(`标准答案参考：${clean(ctx.answerSummary)}`);
-        if (ctx.explanation) parts.push(`解析参考：${clean(ctx.explanation).slice(0, 650)}`);
+        if (ctx.answerSummary) parts.push(`参考答案：${clean(ctx.answerSummary)}`);
+        if (ctx.explanation) parts.push(`参考解析：${clean(ctx.explanation).slice(0, 320)}`);
       }
       const kpNames = (ctx.kpIds || []).map(k => (TAGS ? TAGS.getKpName(k) : k)).filter(Boolean);
       const patNames = (ctx.patternTags || []).map(p => (TAGS && TAGS.getPatternInfo(p) ? TAGS.getPatternInfo(p).name : p)).filter(Boolean);
@@ -459,16 +461,11 @@ window.LinalgAITutor = (function () {
       }
     }
 
-    // 6. 防剧透与排版微调
-    parts.push("");
+    // 6. 防剧透微调（去掉强制多标题套话，让回复更自然精简）
     if (spoilerFree && mode === "teacher") {
-      parts.push("【防剧透引导已开启】学生尚未提交答案。除非学生明确要求直接看答案，否则暂不直接说出最终选项字母或最终数字，先引导第一步破题思路。");
+      parts.push("");
+      parts.push("【防剧透】学生尚未提交答案，若未要求直接给答案，先用 2~3 句点破关键第一步即可。");
     }
-    parts.push(
-      env.subject === "mathan"
-        ? "排版建议：善用小标题、分点与清晰可读的数学符号（如 lim, ∑, ∫, ∂f/∂x, ε–δ, ∞），层次清晰便于阅读。"
-        : "排版建议：善用小标题、分点与清晰可读的数学符号（如 A⁻¹, Aᵀ, |A|, r(A), λ），层次清晰便于阅读。"
-    );
 
     return parts.join("\n");
   }
@@ -479,9 +476,11 @@ window.LinalgAITutor = (function () {
     const ctxOpts = (store && store.companion && store.companion.contextOptions) || {};
     const mode = ["pure", "teacher", "expand"].includes(opts.mode) ? opts.mode : "teacher";
     const historyLimit = Math.max(8, Math.min(60, Number(ctxOpts.historyLimit) || 24));
-    const maxTokens = mode === "expand" || mode === "pure"
-      ? Math.max(1500, Math.min(8192, Number(ctxOpts.maxTokensExpand) || 4096))
-      : Math.max(1000, Math.min(4096, Number(ctxOpts.maxTokensTeacher) || 3072));
+    const rawMaxTok = (mode === "expand" || mode === "pure")
+      ? Number(ctxOpts.maxTokensExpand)
+      : Number(ctxOpts.maxTokensTeacher);
+    // 0 或未设置 = 不限制 max_tokens，交由模型默认上限（如 DeepSeek 8K/64K）
+    const maxTokens = rawMaxTok > 0 ? Math.max(1000, Math.min(65536, rawMaxTok)) : 0;
 
     const sys = buildTutorSystemPrompt(appState, ctx, opts);
     const trimmedHistory = (historyMessages || [])
