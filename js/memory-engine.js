@@ -45,12 +45,12 @@ window.LearningMemory = (function () {
             review: "【错题与记忆库视图】帮我跳出单题本身，归纳跨题共性规律、知识关联与考前防重踩清单。"
           },
       modePrompts: {
-        teacher: "【教师模式 · 聚焦本题】请紧扣当前题目本身：清晰拆解破题思路、核心公式与规范步骤，不偏题、不过度发散。",
+        teacher: "【教师模式 · 聚焦本题】请紧扣当前题目本身：清晰拆解破题思路、核心公式与规范步骤；表达精炼直接，不要把已算完的分支反复复述验算。",
         expand: "【拓展模式 · 知识延伸】在讲清本题的基础上，请主动向外拓展：串联相关定理与前后章节脉络、补充几何/物理或工程/AI 应用直觉、对比常见变式与二级结论，帮我建立完整的知识网络！"
       },
       contextOptions: {
         historyLimit: 24,
-        maxTokensTeacher: 2048,
+        maxTokensTeacher: 3072,
         maxTokensExpand: 4096,
         injectAnswerRef: true,
         injectMemories: true,

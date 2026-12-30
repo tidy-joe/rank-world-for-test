@@ -25568,12 +25568,12 @@ window.LearningMemory = (function () {
             review: "【错题与记忆库视图】帮我跳出单题本身，归纳跨题共性规律、知识关联与考前防重踩清单。"
           },
       modePrompts: {
-        teacher: "【教师模式 · 聚焦本题】请紧扣当前题目本身：清晰拆解破题思路、核心公式与规范步骤，不偏题、不过度发散。",
+        teacher: "【教师模式 · 聚焦本题】请紧扣当前题目本身：清晰拆解破题思路、核心公式与规范步骤；表达精炼直接，不要把已算完的分支反复复述验算。",
         expand: "【拓展模式 · 知识延伸】在讲清本题的基础上，请主动向外拓展：串联相关定理与前后章节脉络、补充几何/物理或工程/AI 应用直觉、对比常见变式与二级结论，帮我建立完整的知识网络！"
       },
       contextOptions: {
         historyLimit: 24,
-        maxTokensTeacher: 2048,
+        maxTokensTeacher: 3072,
         maxTokensExpand: 4096,
         injectAnswerRef: true,
         injectMemories: true,
@@ -26854,6 +26854,7 @@ window.LinalgAITutor = (function () {
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
     let full = "";
+    let finishReason = "";
 
     while (true) {
       const { value, done } = await reader.read();
@@ -26869,7 +26870,9 @@ window.LinalgAITutor = (function () {
         if (dataStr === "[DONE]") continue;
         try {
           const parsed = JSON.parse(dataStr);
-          const delta = parsed && parsed.choices && parsed.choices[0] && parsed.choices[0].delta;
+          const choice = parsed && parsed.choices && parsed.choices[0];
+          if (choice && choice.finish_reason) finishReason = choice.finish_reason;
+          const delta = choice && choice.delta;
           const piece = delta && typeof delta.content === "string" ? delta.content : "";
           if (piece) {
             full += piece;
@@ -26877,6 +26880,11 @@ window.LinalgAITutor = (function () {
           }
         } catch {}
       }
+    }
+
+    if (finishReason === "length") {
+      full += "\n\n> ⚠️ 本次回复已达最大输出长度被截断：可直接发「继续」接着写，或在「🎭 定制提示词」中调大最大输出。";
+      if (onDelta) onDelta("", full);
     }
 
     return full;
@@ -27023,7 +27031,7 @@ window.LinalgAITutor = (function () {
     const historyLimit = Math.max(8, Math.min(60, Number(ctxOpts.historyLimit) || 24));
     const maxTokens = mode === "expand" || mode === "pure"
       ? Math.max(1500, Math.min(8192, Number(ctxOpts.maxTokensExpand) || 4096))
-      : Math.max(1000, Math.min(4096, Number(ctxOpts.maxTokensTeacher) || 2048));
+      : Math.max(1000, Math.min(4096, Number(ctxOpts.maxTokensTeacher) || 3072));
 
     const sys = buildTutorSystemPrompt(appState, ctx, opts);
     const trimmedHistory = (historyMessages || [])
@@ -27411,7 +27419,7 @@ window.LinalgMemoryUI = (function () {
       work = work.replace(/\\\[([\s\S]+?)\\\]/g, (_, expr) => pushBlock(MR.renderLatexDisplay(expr)));
 
       // 3. 提取行内 LaTeX：\(...\) 与 $...$（避开反斜杠转义 \$ 和代码反引号）
-      work = work.replace(/\\\(([^)\n]*(?:\)[^\\][^)\n]*)*?)\\\)/g, (_, expr) => pushInline(MR.renderLatexInline(expr)));
+      work = work.replace(/\\\(([^\n]+?)\\\)/g, (_, expr) => pushInline(MR.renderLatexInline(expr)));
       work = work.replace(/(^|[^\\$])\$([^\n$]+?)\$(?!\$)/g, (m, pre, expr) => {
         if (!expr.trim()) return m;
         // 若看起来像中文 prose 中两个独立货币金额夹出的句子（如 "$100 买 $200"），跳过

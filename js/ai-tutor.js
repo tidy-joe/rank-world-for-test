@@ -304,6 +304,7 @@ window.LinalgAITutor = (function () {
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
     let full = "";
+    let finishReason = "";
 
     while (true) {
       const { value, done } = await reader.read();
@@ -319,7 +320,9 @@ window.LinalgAITutor = (function () {
         if (dataStr === "[DONE]") continue;
         try {
           const parsed = JSON.parse(dataStr);
-          const delta = parsed && parsed.choices && parsed.choices[0] && parsed.choices[0].delta;
+          const choice = parsed && parsed.choices && parsed.choices[0];
+          if (choice && choice.finish_reason) finishReason = choice.finish_reason;
+          const delta = choice && choice.delta;
           const piece = delta && typeof delta.content === "string" ? delta.content : "";
           if (piece) {
             full += piece;
@@ -327,6 +330,11 @@ window.LinalgAITutor = (function () {
           }
         } catch {}
       }
+    }
+
+    if (finishReason === "length") {
+      full += "\n\n> ⚠️ 本次回复已达最大输出长度被截断：可直接发「继续」接着写，或在「🎭 定制提示词」中调大最大输出。";
+      if (onDelta) onDelta("", full);
     }
 
     return full;
@@ -473,7 +481,7 @@ window.LinalgAITutor = (function () {
     const historyLimit = Math.max(8, Math.min(60, Number(ctxOpts.historyLimit) || 24));
     const maxTokens = mode === "expand" || mode === "pure"
       ? Math.max(1500, Math.min(8192, Number(ctxOpts.maxTokensExpand) || 4096))
-      : Math.max(1000, Math.min(4096, Number(ctxOpts.maxTokensTeacher) || 2048));
+      : Math.max(1000, Math.min(4096, Number(ctxOpts.maxTokensTeacher) || 3072));
 
     const sys = buildTutorSystemPrompt(appState, ctx, opts);
     const trimmedHistory = (historyMessages || [])

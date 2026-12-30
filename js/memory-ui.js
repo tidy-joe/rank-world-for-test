@@ -171,7 +171,7 @@ window.LinalgMemoryUI = (function () {
       work = work.replace(/\\\[([\s\S]+?)\\\]/g, (_, expr) => pushBlock(MR.renderLatexDisplay(expr)));
 
       // 3. 提取行内 LaTeX：\(...\) 与 $...$（避开反斜杠转义 \$ 和代码反引号）
-      work = work.replace(/\\\(([^)\n]*(?:\)[^\\][^)\n]*)*?)\\\)/g, (_, expr) => pushInline(MR.renderLatexInline(expr)));
+      work = work.replace(/\\\(([^\n]+?)\\\)/g, (_, expr) => pushInline(MR.renderLatexInline(expr)));
       work = work.replace(/(^|[^\\$])\$([^\n$]+?)\$(?!\$)/g, (m, pre, expr) => {
         if (!expr.trim()) return m;
         // 若看起来像中文 prose 中两个独立货币金额夹出的句子（如 "$100 买 $200"），跳过
