@@ -1978,6 +1978,9 @@
     btn.classList.toggle("is-starred", starred);
   }
 
+  const expandedCodexKpIds = new Set();
+  const expandedMistakeIds = new Set();
+
   function renderCodex() {
     const groupsEl = document.getElementById("codexGroups");
     const typesBar = document.getElementById("codexTypesBar");
@@ -2060,7 +2063,7 @@
       });
     }
 
-    // 1. 纯覆盖里程碑成就徽章（12 项）
+    // 1. 纯覆盖里程碑成就徽章（12 项 · L1 精简徽章行，点击展开 L2 达成条件）
     if (achGrid && KP_CATALOG.COVERAGE_ACHIEVEMENTS) {
       let unlockedCnt = 0;
       achGrid.innerHTML = KP_CATALOG.COVERAGE_ACHIEVEMENTS.map(ach => {
@@ -2069,19 +2072,21 @@
         if (unlocked) unlockedCnt += 1;
         const pct = Math.min(100, Math.round((cur / Math.max(1, total)) * 100));
         return `
-          <div class="codex-ach-card ${unlocked ? "unlocked" : ""}">
-            <div class="codex-ach-top">
-              <div class="codex-ach-title">${ach.icon} ${ach.title}</div>
-              <span class="codex-status-badge ${unlocked ? "lit" : "unlit"}">${unlocked ? "已达成 ✓" : `${cur}/${total}`}</span>
-            </div>
+          <details class="codex-ach-card ${unlocked ? "unlocked" : ""}">
+            <summary class="codex-ach-summary">
+              <div class="codex-ach-top">
+                <div class="codex-ach-title">${ach.icon} ${ach.title}</div>
+                <span class="codex-status-badge ${unlocked ? "lit" : "unlit"}">${unlocked ? "✓" : `${cur}/${total}`}</span>
+              </div>
+              <div class="codex-ach-bar"><div class="codex-ach-bar-fill" style="width:${pct}%"></div></div>
+            </summary>
             <div class="codex-ach-desc">${ach.desc}</div>
-            <div class="codex-ach-bar"><div class="codex-ach-bar-fill" style="width:${pct}%"></div></div>
-          </div>`;
+          </details>`;
       }).join("");
       setTxt("codexAchCountText", `已达成 ${unlockedCnt} / ${KP_CATALOG.COVERAGE_ACHIEVEMENTS.length}`);
     }
 
-    // 2. 形态 A：简化总览版（10 大板块速览 + 26 套大邮真卷矩阵）
+    // 2. 形态 A：简化总览版（10 大板块分级速览：L1 仅留名称/进度/去刷题，L2 点开查细分考点与可视化）
     if (simpleGrid) {
       simpleGrid.innerHTML = KP_CATALOG.GROUPS.map(g => {
         const gItems = KP_CATALOG.ITEMS.filter(it => it.group === g.id);
@@ -2100,12 +2105,18 @@
               <span class="codex-status-badge ${gLit > 0 ? "lit" : "unlit"}">${gLit} / ${gItems.length}</span>
             </div>
             <div class="codex-ach-bar" style="margin:6px 0 8px;"><div class="codex-ach-bar-fill" style="width:${pct}%;background:${g.color};"></div></div>
-            <div class="codex-simple-pills">${pillsHtml}</div>
-            <div class="codex-simple-actions">
-              <button type="button" class="btn-duo btn-outline btn-sm" data-expand-group="${g.id}">🔬 细化详情</button>
-              <button type="button" class="viz-mini-btn" data-viz-group="${g.id}">🎨 可视化</button>
-              ${firstUnlit ? `<button type="button" class="btn-duo btn-blue btn-sm" data-simple-start="${firstUnlit.levelId}">去刷题 ▶</button>` : ""}
+            <div class="codex-simple-foot-l1">
+              <span class="codex-simple-meta">覆盖 ${pct}% · ${gItems.length} 个考点</span>
+              ${firstUnlit ? `<button type="button" class="btn-duo btn-blue btn-xs" data-simple-start="${firstUnlit.levelId}">去刷题 ▶</button>` : ""}
             </div>
+            <details class="codex-simple-details">
+              <summary class="codex-simple-summary">▾ 查看考点清单与详情</summary>
+              <div class="codex-simple-pills">${pillsHtml}</div>
+              <div class="codex-simple-actions">
+                <button type="button" class="btn-duo btn-outline btn-xs" data-expand-group="${g.id}">🔬 细化详情</button>
+                <button type="button" class="viz-mini-btn" data-viz-group="${g.id}">🎨 可视化</button>
+              </div>
+            </details>
           </div>`;
       }).join("");
 
@@ -2204,8 +2215,9 @@
       })
       .join("");
 
-    // 5. 形态 B：按 10 大板块渲染 64 个细分知识点（支持 4 课程筛选 + 搜索 + 避坑提示）
+    // 5. 形态 B：按 10 大板块渲染 64 个细分知识点（分级编排：L1 极速扫描，L2 点开查公式/避坑/题型统计）
     const qLower = (codexSearchQuery || "").trim().toLowerCase();
+    const visibleKpIds = [];
     const groupsHtml = KP_CATALOG.GROUPS.map(g => {
       const items = KP_CATALOG.ITEMS.filter(it => it.group === g.id).filter(it => {
         const rec = discKps[it.id];
@@ -2232,18 +2244,26 @@
 
       const cardsHtml = items
         .map(it => {
+          visibleKpIds.push(it.id);
           const rec = discKps[it.id];
           const isLit = !!rec;
+          const isOpen = expandedCodexKpIds.has(it.id);
           const formulaKey = `kp:${it.id}`;
           const isStarred = (state.starredFormulas || []).includes(formulaKey);
           const ladderCnt = rec ? rec.count || 0 : 0;
           const examCnt = rec ? rec.examCount || 0 : 0;
+          const totalHits = ladderCnt + examCnt;
           const examTags = rec && rec.exams && rec.exams.length ? rec.exams.slice(0, 3).join(" ") : "";
 
-          const courseBadges = (it.courseTracks || []).map(tid => {
+          const courseNames = (it.courseTracks || []).map(tid => {
             const tr = trackMap[tid];
-            return tr ? `<span class="pill" style="background:${tr.color}18;color:${tr.color};border:1px solid ${tr.color}33;">${tr.icon} ${tr.shortName}</span>` : "";
-          }).join("");
+            return tr ? tr.shortName : "";
+          }).filter(Boolean).join(" / ");
+          const metaLine = [
+            it.levelId ? `关卡 ${it.levelId}` : "",
+            it.bookFreq || "",
+            courseNames
+          ].filter(Boolean).join(" · ");
 
           const badges = [];
           if (isLit) {
@@ -2253,34 +2273,32 @@
             if (examCnt > 0) {
               badges.push(`<span class="codex-mini-type" style="background:#FEF3C7;color:#B45309;">📝 整卷 ×${examCnt}${examTags ? ` (${examTags})` : ""}</span>`);
             }
-          } else {
-            badges.push(`<span class="codex-mini-type" style="background:#F1F5F9;color:#64748B;">尚未点亮 · 刷天梯或做整卷即解锁</span>`);
           }
 
           return `
-            <div class="codex-card ${isLit ? "is-lit" : "is-unlit"}" style="--kp-color:${g.color};">
-              <div class="codex-card-top">
-                <div class="codex-card-name">${it.name}</div>
-                <span class="codex-status-badge ${isLit ? "lit" : "unlit"}">
-                  ${isLit ? `✨ 已覆盖 (${ladderCnt + examCnt}题)` : "🔒 未点亮"}
-                </span>
+            <div class="codex-card ${isLit ? "is-lit" : "is-unlit"} ${isOpen ? "is-expanded" : ""}" data-kp-card="${it.id}" style="--kp-color:${g.color};">
+              <div class="codex-card-l1" data-kp-toggle="${it.id}">
+                <div class="codex-card-top">
+                  <div class="codex-card-name"><span class="kp-dot ${isLit ? "lit" : ""}"></span>${it.name}</div>
+                  <span class="codex-status-badge ${isLit ? "lit" : "unlit"}">${isLit ? `✓ ${totalHits}题` : "未点亮"}</span>
+                </div>
+                <div class="codex-card-meta-line">${escapeHtmlText(metaLine)}</div>
               </div>
-              <div class="bank-pills">
-                ${courseBadges}
-                <span class="pill">${it.bookFreq}</span>
+              <div class="codex-card-l1-bar">
+                <button type="button" class="card-detail-toggle" data-kp-toggle="${it.id}">${isOpen ? "▴ 收起详情" : "▾ 公式与避坑"}</button>
+                <button type="button" class="btn-duo btn-outline btn-xs" data-codex-start="${it.levelId}">${isLit ? "再练 ▶" : "去点亮 ▶"}</button>
               </div>
-              ${it.archetype ? `<div style="font-size:12px;font-weight:800;color:#475569;">🎯 ${it.archetype}</div>` : ""}
-              <div class="codex-card-formula">${window.MathRender.format(it.formula)}</div>
-              ${it.pitfall ? `<div class="codex-card-pitfall">⚠️ <strong>避坑：</strong>${window.MathRender.format(it.pitfall)}</div>` : ""}
-              <div class="codex-card-types">${badges.join("")}</div>
-              <div class="codex-card-actions">
-                <button class="cs-star-btn ${isStarred ? "starred" : ""}" data-star-formula="${formulaKey}">
-                  ${isStarred ? "⭐ 已收藏" : "☆ 收藏公式"}
-                </button>
-                <button class="viz-mini-btn" data-viz-kp="${it.id}" title="打开该考点的可视化交互插件">🎨 可视化</button>
-                <button class="btn-duo btn-outline btn-sm" data-codex-start="${it.levelId}">
-                  ${isLit ? "再练一轮 ▶" : "去点亮 ▶"}
-                </button>
+              <div class="codex-card-drawer ${isOpen ? "" : "hidden"}">
+                ${it.archetype ? `<div class="codex-drawer-arch">🎯 ${it.archetype}</div>` : ""}
+                <div class="codex-card-formula">${window.MathRender.format(it.formula)}</div>
+                ${it.pitfall ? `<div class="codex-card-pitfall">⚠️ <strong>避坑：</strong>${window.MathRender.format(it.pitfall)}</div>` : ""}
+                ${badges.length ? `<div class="codex-card-types">${badges.join("")}</div>` : ""}
+                <div class="codex-drawer-tools">
+                  <button type="button" class="cs-star-btn ${isStarred ? "starred" : ""}" data-star-formula="${formulaKey}">
+                    ${isStarred ? "⭐ 已收藏" : "☆ 收藏公式"}
+                  </button>
+                  <button type="button" class="viz-mini-btn" data-viz-kp="${it.id}" title="打开该考点的可视化交互插件">🎨 可视化</button>
+                </div>
               </div>
             </div>`;
         })
@@ -2298,8 +2316,25 @@
       .filter(Boolean)
       .join("");
 
+    const expAllBtn = document.getElementById("codexExpandAllBtn");
+    if (expAllBtn) {
+      const allOpen = visibleKpIds.length > 0 && visibleKpIds.every(id => expandedCodexKpIds.has(id));
+      expAllBtn.textContent = allOpen ? "▴ 全部收起" : "▾ 全部展开";
+      expAllBtn.dataset.allOpen = allOpen ? "1" : "0";
+      expAllBtn._visibleIds = visibleKpIds;
+    }
+
     groupsEl.innerHTML = groupsHtml || `<div class="bank-card">当前筛选条件下暂无知识点卡片。</div>`;
 
+    groupsEl.querySelectorAll("[data-kp-toggle]").forEach(el => {
+      el.addEventListener("click", () => {
+        window.DuoSound.click();
+        const kid = el.dataset.kpToggle;
+        if (expandedCodexKpIds.has(kid)) expandedCodexKpIds.delete(kid);
+        else expandedCodexKpIds.add(kid);
+        renderCodex();
+      });
+    });
     groupsEl.querySelectorAll("[data-codex-start]").forEach(btn => {
       btn.addEventListener("click", () => {
         window.DuoSound.click();
@@ -3739,66 +3774,108 @@
   }
 
   function renderMistakeCardHtml(e) {
-    const sizePill = e.sizeBucket === "big"
-      ? `<span class="pill amber">🔸 大题 · ${escapeHtmlText(e.fineTypeLabel.replace(/^[^\s]+\s*/, ""))}</span>`
-      : `<span class="pill">🔹 小题 · ${escapeHtmlText(e.fineTypeLabel.replace(/^[^\s]+\s*/, ""))}</span>`;
-    const kpPill = `<span class="pill green">🧩 ${escapeHtmlText(e.kpName)}</span>`;
-    const timePill = `<span class="mistake-time-tag">🕒 ${escapeHtmlText(formatMistakeTimeLabel(e.addedAt))}</span>`;
+    const isOpen = expandedMistakeIds.has(e.id);
+    const fineName = e.fineTypeLabel.replace(/^[^\s]+\s*/, "");
+    const sizeText = `${e.sizeBucket === "big" ? "大题" : "小题"}·${fineName}`;
+    const timeText = formatMistakeTimeLabel(e.addedAt);
+    const mems = MEM_ENGINE ? MEM_ENGINE.getQuestionMemories(state, e.id) : [];
+    const thread = MEM_ENGINE ? MEM_ENGINE.getThread(state, e.id) : null;
+    const hasThread = !!(thread && ((thread.messages && thread.messages.length) || thread.summary));
+    const memChip = mems.length
+      ? `<span class="mistake-mem-dot" title="已沉淀 ${mems.length} 条 AI 记忆">🧠 ${mems.length}</span>`
+      : (hasThread ? `<span class="mistake-mem-dot" title="已有 AI 答疑记录">💬</span>` : "");
+    const aiBtnLabel = mems.length ? `🐳 AI 记忆 (${mems.length})` : (hasThread ? "🐳 继续追问" : "🐳 问 AI");
+
+    const patBadges = (e.patternTags || []).map(pid => {
+      const info = TAGS_ENGINE ? TAGS_ENGINE.getPatternInfo(pid) : null;
+      return info ? `<span class="pill">${info.icon} ${escapeHtmlText(info.name)}</span>` : "";
+    }).join("");
 
     if (e.source === "exam") {
       const m = e.raw;
+      const sourceBadge = `${escapeHtmlText(m.examTitle)} · ${escapeHtmlText(m.no)}`;
+      const metaLine = [sizeText, e.kpName, timeText].filter(Boolean).join(" · ");
       const ansHtml =
         m.kind === "choice" && Array.isArray(m.options)
           ? `正确答案：${String.fromCharCode(65 + m.answer)}. ${window.MathRender.format(m.options[m.answer])}`
           : `<div style="white-space:pre-wrap;">参考答案：${window.MathRender.format(m.answer)}</div>`;
       return `
-        <div class="bank-card">
-          <div class="bank-card-top">
-            <div class="bank-pills">
-              <span class="pill red">${escapeHtmlText(m.reason || "整卷错题")}</span>
-              <span class="pill blue">${escapeHtmlText(m.school || "")} · ${escapeHtmlText(m.examTitle)} · ${escapeHtmlText(m.no)}</span>
-              ${sizePill}
-              ${kpPill}
-              ${timePill}
+        <div class="bank-card mistake-card ${isOpen ? "is-expanded" : ""}" data-mistake-card="${escapeHtmlText(e.id)}">
+          <div class="mistake-card-l1" data-mistake-toggle="${escapeHtmlText(e.id)}">
+            <div class="mistake-card-head">
+              <div class="mistake-head-left">
+                <span class="pill blue">${sourceBadge}</span>
+                <span class="mistake-meta-line">${escapeHtmlText(metaLine)}</span>
+              </div>
+              <div class="mistake-head-right">
+                ${memChip}
+                <span class="mistake-expand-caret">${isOpen ? "▴" : "▾"}</span>
+              </div>
             </div>
-            <div class="exam-q-tools-right">
-              <button class="viz-mini-btn" data-viz-em="${e.examIdx}" title="打开本题对应可视化交互插件">🎨 可视化</button>
-              <button class="copy-ai-btn" data-copy-em="${e.examIdx}">📋 复制问 AI</button>
-              <button class="btn-duo btn-outline btn-sm" data-remove-em="${escapeHtmlText(m.id)}">标记已掌握 ✓</button>
+            <div class="bank-q-prompt mistake-card-prompt ${isOpen ? "" : "is-clamped"}">${window.MathRender.format(m.prompt)}</div>
+          </div>
+          <div class="mistake-card-foot">
+            <button type="button" class="card-detail-toggle" data-mistake-toggle="${escapeHtmlText(e.id)}">${isOpen ? "▴ 收起解析与记忆" : "📖 展开答案与记忆 ▾"}</button>
+            <div class="mistake-foot-actions">
+              <button type="button" class="note-edit-btn ${mems.length || hasThread ? "has-note" : ""}" data-open-tutor-exam="${e.examIdx}">${aiBtnLabel}</button>
+              <button type="button" class="btn-duo btn-outline btn-xs" data-remove-em="${escapeHtmlText(m.id)}">✓ 已掌握</button>
             </div>
           </div>
-          <div class="bank-q-prompt">${window.MathRender.format(m.prompt)}</div>
-          <div class="bank-answer-box">
-            <div><strong>${ansHtml}</strong></div>
+          <div class="mistake-card-drawer ${isOpen ? "" : "hidden"}">
+            <div class="bank-answer-box">
+              <div><strong>${ansHtml}</strong></div>
+            </div>
+            ${renderNoteBlockHtml(m.id, "exam", e.examIdx)}
+            <div class="mistake-drawer-tools">
+              <div class="bank-pills">${m.reason ? `<span class="pill red">${escapeHtmlText(m.reason)}</span>` : ""}${patBadges}</div>
+              <div class="exam-q-tools-right">
+                <button type="button" class="viz-mini-btn" data-viz-em="${e.examIdx}" title="打开本题对应可视化交互插件">🎨 可视化</button>
+                <button type="button" class="copy-ai-btn" data-copy-em="${e.examIdx}">📋 复制问 AI</button>
+              </div>
+            </div>
           </div>
-          ${renderNoteBlockHtml(m.id, "exam", e.examIdx)}
         </div>
       `;
     }
 
     const q = e.raw;
+    const metaLine = [sizeText, e.kpName, timeText].filter(Boolean).join(" · ");
     return `
-      <div class="bank-card">
-        <div class="bank-card-top">
-          <div class="bank-pills">
-            <span class="pill red">天梯错题</span>
-            <span class="pill blue">来自关卡 ${escapeHtmlText(e.levelId)}</span>
-            ${sizePill}
-            ${kpPill}
-            ${timePill}
+      <div class="bank-card mistake-card ${isOpen ? "is-expanded" : ""}" data-mistake-card="${escapeHtmlText(e.id)}">
+        <div class="mistake-card-l1" data-mistake-toggle="${escapeHtmlText(e.id)}">
+          <div class="mistake-card-head">
+            <div class="mistake-head-left">
+              <span class="pill blue">天梯 ${escapeHtmlText(e.levelId)}</span>
+              <span class="mistake-meta-line">${escapeHtmlText(metaLine)}</span>
+            </div>
+            <div class="mistake-head-right">
+              ${memChip}
+              <span class="mistake-expand-caret">${isOpen ? "▴" : "▾"}</span>
+            </div>
           </div>
-          <div class="exam-q-tools-right">
-            <button class="viz-mini-btn" data-viz-mistake-lv="${escapeHtmlText(e.levelId)}" title="用可视化插件重温直觉">🎨 可视化</button>
-            <button class="copy-ai-btn" data-copy-lm="${escapeHtmlText(e.id)}">📋 复制问 AI</button>
-            <button class="btn-duo btn-outline btn-sm" data-remove-mistake="${escapeHtmlText(e.id)}">标记已掌握 ✓</button>
+          <div class="bank-q-prompt mistake-card-prompt ${isOpen ? "" : "is-clamped"}">${window.MathRender.format(q.prompt)}</div>
+        </div>
+        <div class="mistake-card-foot">
+          <button type="button" class="card-detail-toggle" data-mistake-toggle="${escapeHtmlText(e.id)}">${isOpen ? "▴ 收起解析与记忆" : "📖 展开答案与记忆 ▾"}</button>
+          <div class="mistake-foot-actions">
+            <button type="button" class="note-edit-btn ${mems.length || hasThread ? "has-note" : ""}" data-open-tutor-ladder="${escapeHtmlText(e.id)}">${aiBtnLabel}</button>
+            <button type="button" class="btn-duo btn-outline btn-xs" data-remove-mistake="${escapeHtmlText(e.id)}">✓ 已掌握</button>
           </div>
         </div>
-        <div class="bank-q-prompt">${window.MathRender.format(q.prompt)}</div>
-        <div class="bank-answer-box">
-          <div><strong>${formatQuestionAnswerSummary(q)}</strong></div>
-          <div style="margin-top:4px;">解析：${window.MathRender.format(q.explanation)}</div>
+        <div class="mistake-card-drawer ${isOpen ? "" : "hidden"}">
+          <div class="bank-answer-box">
+            <div><strong>${formatQuestionAnswerSummary(q)}</strong></div>
+            <div style="margin-top:4px;">解析：${window.MathRender.format(q.explanation)}</div>
+          </div>
+          ${renderNoteBlockHtml(e.id, "ladder", "")}
+          <div class="mistake-drawer-tools">
+            <div class="bank-pills">${patBadges}</div>
+            <div class="exam-q-tools-right">
+              <button type="button" class="viz-mini-btn" data-viz-mistake-lv="${escapeHtmlText(e.levelId)}" title="用可视化插件重温直觉">🎨 可视化</button>
+              <button type="button" class="copy-ai-btn" data-copy-lm="${escapeHtmlText(e.id)}">📋 复制问 AI</button>
+            </div>
+          </div>
         </div>
-        ${renderNoteBlockHtml(e.id, "ladder", "")}
       </div>
     `;
   }
@@ -3850,6 +3927,16 @@
     }
     const resetBtn = document.getElementById("mistakeResetFilterBtn");
     if (resetBtn) resetBtn.classList.toggle("hidden", !hasActiveFilter);
+
+    const expBtn = document.getElementById("mistakeExpandAllBtn");
+    if (expBtn) {
+      const visibleIds = filtered.map(e => e.id);
+      const allOpen = visibleIds.length > 0 && visibleIds.every(id => expandedMistakeIds.has(id));
+      expBtn.textContent = allOpen ? "▴ 全部收起" : "▾ 全部展开";
+      expBtn.classList.toggle("hidden", visibleIds.length === 0);
+      expBtn.dataset.allOpen = allOpen ? "1" : "0";
+      expBtn._visibleIds = visibleIds;
+    }
 
     if (filtered.length === 0) {
       list.innerHTML = `
@@ -3911,6 +3998,16 @@
         </div>
       </div>
     `).join("");
+
+    list.querySelectorAll("[data-mistake-toggle]").forEach(el => {
+      el.addEventListener("click", () => {
+        window.DuoSound.click();
+        const mid = el.dataset.mistakeToggle;
+        if (expandedMistakeIds.has(mid)) expandedMistakeIds.delete(mid);
+        else expandedMistakeIds.add(mid);
+        renderMistakes();
+      });
+    });
 
     list.querySelectorAll("[data-remove-mistake]").forEach(b => {
       b.addEventListener("click", () => {
@@ -5228,6 +5325,19 @@
         renderCodex();
       });
     }
+    const codexExpandAllBtn = document.getElementById("codexExpandAllBtn");
+    if (codexExpandAllBtn) {
+      codexExpandAllBtn.addEventListener("click", () => {
+        window.DuoSound.click();
+        const ids = codexExpandAllBtn._visibleIds || [];
+        if (codexExpandAllBtn.dataset.allOpen === "1") {
+          ids.forEach(id => expandedCodexKpIds.delete(id));
+        } else {
+          ids.forEach(id => expandedCodexKpIds.add(id));
+        }
+        renderCodex();
+      });
+    }
 
     document.querySelectorAll("#codexFilterTabs .exam-tab").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -5443,6 +5553,19 @@
         renderMistakes();
       });
     });
+    const mExpandAll = document.getElementById("mistakeExpandAllBtn");
+    if (mExpandAll) {
+      mExpandAll.addEventListener("click", () => {
+        window.DuoSound.click();
+        const ids = mExpandAll._visibleIds || [];
+        if (mExpandAll.dataset.allOpen === "1") {
+          ids.forEach(id => expandedMistakeIds.delete(id));
+        } else {
+          ids.forEach(id => expandedMistakeIds.add(id));
+        }
+        renderMistakes();
+      });
+    }
     const mReset = document.getElementById("mistakeResetFilterBtn");
     if (mReset) {
       mReset.addEventListener("click", () => {

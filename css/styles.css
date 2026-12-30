@@ -6232,6 +6232,251 @@ body {
   border-top: 1px solid var(--border);
 }
 
+/* ==================== 分级编排：精简成就卡 / 考点卡 / 错题卡 ==================== */
+.codex-head-tools,
+.mistake-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.codex-head-tools .codex-search-input {
+  flex: 1 1 220px;
+}
+
+/* 里程碑成就卡：原生 <details> 极简徽章行，点击展开达成条件 */
+details.codex-ach-card {
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.codex-ach-summary {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  cursor: pointer;
+}
+.codex-ach-summary::-webkit-details-marker { display: none; }
+details.codex-ach-card .codex-ach-desc {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* 简化模式板块卡：L1 仅留进度与刷题，L2 点开查考点清单与可视化 */
+.codex-simple-foot-l1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.codex-simple-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-light);
+}
+.codex-simple-details {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.codex-simple-summary {
+  list-style: none;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  user-select: none;
+}
+.codex-simple-summary::-webkit-details-marker { display: none; }
+.codex-simple-summary:hover { color: var(--blue); }
+.codex-simple-details[open] .codex-simple-pills { margin-top: 8px; }
+.codex-simple-details[open] .codex-simple-actions {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* 网格同行卡片按自身高度对齐，展开单卡时不拉伸相邻未展开卡片 */
+.codex-grid,
+.codex-ach-grid,
+.codex-simple-grid {
+  align-items: start;
+}
+
+/* 细分考点卡（线代 64 项 / 数分 46 项）：L1 快速扫描 + L2 展开公式/避坑 */
+.codex-card {
+  padding: 12px 14px;
+  gap: 8px;
+}
+.codex-card-l1 {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kp-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  margin-right: 7px;
+  vertical-align: 1px;
+  flex-shrink: 0;
+}
+.kp-dot.lit {
+  background: var(--green);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+}
+.codex-card-meta-line {
+  font-size: 12px;
+  color: var(--text-light);
+  font-weight: 600;
+  padding-left: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.codex-card-l1-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+.card-detail-toggle {
+  background: transparent;
+  border: none;
+  padding: 3px 6px;
+  margin-left: -6px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.card-detail-toggle:hover {
+  background: var(--bg-soft);
+  color: var(--blue);
+}
+.codex-card-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--border);
+}
+.codex-drawer-arch {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.codex-drawer-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+/* 错题卡：L1 极简扫题自测 + L2 展开答案/解析/AI 记忆 */
+.mistake-card {
+  padding: 13px 16px;
+  gap: 0;
+}
+.mistake-card-l1 {
+  cursor: pointer;
+}
+.mistake-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+.mistake-head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.mistake-meta-line {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-light);
+}
+.mistake-head-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.mistake-mem-dot {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--blue);
+  background: var(--blue-light);
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.mistake-expand-caret {
+  font-size: 12px;
+  color: var(--text-light);
+  width: 18px;
+  text-align: center;
+}
+.mistake-card-prompt {
+  margin: 0 !important;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.mistake-card-prompt.is-clamped {
+  max-height: 5.2em;
+  overflow: hidden;
+}
+.mistake-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.mistake-foot-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mistake-card-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+.mistake-drawer-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* 手机顶栏快捷按钮（主题切换 / AI Key） */
 .mob-tool-btn {
   display: inline-flex;
@@ -6273,6 +6518,11 @@ body {
   .ai-form-grid { grid-template-columns: 1fr; }
   .mistake-filter-selects { grid-template-columns: 1fr; }
   .mistake-filter-row-top { flex-direction: column; align-items: stretch; }
+  .codex-head-tools { width: 100%; }
+  .mistake-card { padding: 12px 13px; }
+  .mistake-card-head { align-items: flex-start; gap: 6px; }
+  .mistake-meta-line { font-size: 11.5px; }
+  .codex-ach-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
   .mistake-group-switch {
     width: 100%;
     flex-wrap: nowrap;

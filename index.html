@@ -325,7 +325,10 @@
 
           <div class="codex-section-head" style="margin-top:6px;">
             <h2 id="codexWallHeading">🧩 64 个题型级细分知识点收集墙（10 大板块）</h2>
-            <input type="search" id="codexSearchInput" class="codex-search-input" placeholder="🔍 搜索考点、公式或卷号（如 Jordan / #187 / 伴随）..." />
+            <div class="codex-head-tools">
+              <input type="search" id="codexSearchInput" class="codex-search-input" placeholder="🔍 搜索考点、公式或卷号（如 Jordan / #187 / 伴随）..." />
+              <button type="button" class="btn-duo btn-outline btn-xs" id="codexExpandAllBtn">▾ 全部展开</button>
+            </div>
           </div>
           <div class="exam-filter-tabs" id="codexFilterTabs">
             <button class="exam-tab active" data-codex-cat="all" id="codexTabAll">全部细分考点 (64)</button>
@@ -401,7 +404,10 @@
           </div>
           <div class="mistake-filter-summary" id="mistakeFilterSummary">
             <span id="mistakeFilterCountText">共 0 道错题</span>
-            <button type="button" class="btn-duo btn-ghost btn-xs hidden" id="mistakeResetFilterBtn">↺ 重置筛选</button>
+            <div class="mistake-summary-actions">
+              <button type="button" class="btn-duo btn-ghost btn-xs" id="mistakeExpandAllBtn">▾ 全部展开</button>
+              <button type="button" class="btn-duo btn-ghost btn-xs hidden" id="mistakeResetFilterBtn">↺ 重置筛选</button>
+            </div>
           </div>
         </div>
 
@@ -707,7 +713,10 @@
 
         <div class="codex-section-head" style="margin-top:6px;">
           <h2 id="maCodexWallHeading">🧩 46 个题型级细分知识点收集墙（10 大板块）</h2>
-          <input type="search" id="maCodexSearchInput" class="codex-search-input" placeholder="🔍 搜索考点、公式、避坑或考纲标签（如 泰勒 / 中值 / 格林）..." />
+          <div class="codex-head-tools">
+            <input type="search" id="maCodexSearchInput" class="codex-search-input" placeholder="🔍 搜索考点、公式、避坑或考纲标签（如 泰勒 / 中值 / 格林）..." />
+            <button type="button" class="btn-duo btn-outline btn-xs" id="maCodexExpandAllBtn">▾ 全部展开</button>
+          </div>
         </div>
         <div class="exam-filter-tabs" id="maCodexFilterTabs">
           <button class="exam-tab active" data-ma-codex-cat="all" id="maCodexTabAll">全部细分考点 (46)</button>
@@ -796,7 +805,10 @@
           </div>
           <div class="mistake-filter-summary" id="maMistakeFilterSummary">
             <span id="maMistakeFilterCountText">共 0 道错题</span>
-            <button type="button" class="btn-duo btn-ghost btn-xs hidden" id="maMistakeResetFilterBtn">↺ 重置筛选</button>
+            <div class="mistake-summary-actions">
+              <button type="button" class="btn-duo btn-ghost btn-xs" id="maMistakeExpandAllBtn">▾ 全部展开</button>
+              <button type="button" class="btn-duo btn-ghost btn-xs hidden" id="maMistakeResetFilterBtn">↺ 重置筛选</button>
+            </div>
           </div>
         </div>
 

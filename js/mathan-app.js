@@ -1004,9 +1004,11 @@
     });
   }
 
-  // ==================== 考点图鉴 / 收集成就墙 ====================
+  // ==================== 考点图鉴 / 收集成就墙（分级编排：L1 快速扫描 + L2 点开看公式与避坑） ====================
   let activeMathanCodexCat = "all";
   let mathanCodexQuery = "";
+  const maExpandedCodexKpIds = new Set();
+  const maExpandedMistakeIds = new Set();
 
   function renderCodex() {
     const groupsEl = document.getElementById("maCodexGroups");
@@ -1028,7 +1030,7 @@
     setText("maCodexLitText", `${litAll} / ${ITEMS.length}`);
     setText("maCodexBookText", `${litBook} / ${bookItems.length}`);
 
-    // 7 项覆盖里程碑成就
+    // 7 项覆盖里程碑成就（L1 紧凑徽章行 + 点击展开 L2 达成说明）
     if (achGrid) {
       const achList = KP_CATALOG.COVERAGE_ACHIEVEMENTS || [];
       let unlockedCnt = 0;
@@ -1039,14 +1041,16 @@
           if (unlocked) unlockedCnt += 1;
           const pct = Math.min(100, Math.round((cur / Math.max(1, total)) * 100));
           return `
-            <div class="codex-ach-card ${unlocked ? "unlocked" : ""}">
-              <div class="codex-ach-top">
-                <div class="codex-ach-title">${ach.icon} ${ach.title}</div>
-                <span class="codex-status-badge ${unlocked ? "lit" : "unlit"}">${unlocked ? "已达成 ✓" : `${cur}/${total}`}</span>
-              </div>
+            <details class="codex-ach-card ${unlocked ? "unlocked" : ""}">
+              <summary class="codex-ach-summary">
+                <div class="codex-ach-top">
+                  <div class="codex-ach-title">${ach.icon} ${ach.title}</div>
+                  <span class="codex-status-badge ${unlocked ? "lit" : "unlit"}">${unlocked ? "✓" : `${cur}/${total}`}</span>
+                </div>
+                <div class="codex-ach-bar"><div class="codex-ach-bar-fill" style="width:${pct}%"></div></div>
+              </summary>
               <div class="codex-ach-desc">${ach.desc}</div>
-              <div class="codex-ach-bar"><div class="codex-ach-bar-fill" style="width:${pct}%"></div></div>
-            </div>`;
+            </details>`;
         })
         .join("");
       setText("maCodexAchText", `${unlockedCnt} / ${achList.length}`);
@@ -1077,6 +1081,7 @@
     setText("maCodexWallHeading", `🧩 ${ITEMS.length} 个题型级细分知识点收集墙（${(KP_CATALOG.GROUPS || []).length} 大板块）`);
 
     const q = (mathanCodexQuery || "").trim().toLowerCase();
+    const visibleKpIds = [];
     let groupsHtml = "";
 
     (KP_CATALOG.GROUPS || []).forEach(g => {
@@ -1097,26 +1102,39 @@
       const groupLit = groupItems.filter(it => !!discKps[it.id]).length;
       const cardsHtml = groupItems
         .map(it => {
+          visibleKpIds.push(it.id);
           const isLit = !!discKps[it.id];
+          const isOpen = maExpandedCodexKpIds.has(it.id);
           const rec = discKps[it.id];
           const ladderCnt = rec ? rec.count || 0 : 0;
+          const metaLine = [
+            it.sprint ? `🎓 备考专项 ${it.levelId}` : `关卡 ${it.levelId}`,
+            it.bookFreq || ""
+          ].filter(Boolean).join(" · ");
           const badges = isLit && rec && rec.types
             ? Object.keys(rec.types)
                 .map(t => `<span class="codex-mini-type">${TYPE_LABELS[t] || t} ×${rec.types[t]}</span>`)
                 .join("")
-            : `<span class="codex-mini-type" style="background:#F1F5F9;color:#64748B;">尚未点亮 · 刷天梯或专项即解锁</span>`;
+            : "";
           return `
-            <div class="codex-card ${isLit ? "is-lit" : "is-unlit"}" style="--kp-color:${g.color};">
-              <div class="codex-card-top">
-                <div class="codex-card-name">${it.name}</div>
-                <span class="codex-status-badge ${isLit ? "lit" : "unlit"}">${isLit ? `✨ 已覆盖 (${ladderCnt}题)` : "🔒 未点亮"}</span>
+            <div class="codex-card ${isLit ? "is-lit" : "is-unlit"} ${isOpen ? "is-expanded" : ""}" data-ma-kp-card="${it.id}" style="--kp-color:${g.color};">
+              <div class="codex-card-l1" data-ma-kp-toggle="${it.id}">
+                <div class="codex-card-top">
+                  <div class="codex-card-name"><span class="kp-dot ${isLit ? "lit" : ""}"></span>${it.name}</div>
+                  <span class="codex-status-badge ${isLit ? "lit" : "unlit"}">${isLit ? `✓ ${ladderCnt}题` : "未点亮"}</span>
+                </div>
+                <div class="codex-card-meta-line">${escapeHtmlText(metaLine)}</div>
               </div>
-              <div class="bank-pills"><span class="pill ${it.sprint ? "red" : "blue"}">${it.sprint ? `🎓 备考快车道 · ${it.levelId}` : `关卡 ${it.levelId}`}</span><span class="pill">${it.bookFreq || ""}</span></div>
-              ${it.archetype ? `<div style="font-size:12px;font-weight:800;color:#475569;">🎯 ${it.archetype}</div>` : ""}
-              <div class="codex-card-formula">${format(it.formula || "")}</div>
-              ${it.pitfall ? `<div class="codex-card-pitfall">⚠️ <strong>避坑：</strong>${format(it.pitfall)}</div>` : ""}
-              <div class="codex-card-types">${badges}</div>
-              <div class="codex-card-actions"><button class="btn-duo btn-outline btn-sm" data-codex-start="${it.levelId}">${isLit ? "再练一轮 ▶" : "去点亮 ▶"}</button></div>
+              <div class="codex-card-l1-bar">
+                <button type="button" class="card-detail-toggle" data-ma-kp-toggle="${it.id}">${isOpen ? "▴ 收起详情" : "▾ 公式与避坑"}</button>
+                <button type="button" class="btn-duo btn-outline btn-xs" data-codex-start="${it.levelId}">${isLit ? "再练 ▶" : "去点亮 ▶"}</button>
+              </div>
+              <div class="codex-card-drawer ${isOpen ? "" : "hidden"}">
+                ${it.archetype ? `<div class="codex-drawer-arch">🎯 ${it.archetype}</div>` : ""}
+                <div class="codex-card-formula">${format(it.formula || "")}</div>
+                ${it.pitfall ? `<div class="codex-card-pitfall">⚠️ <strong>避坑：</strong>${format(it.pitfall)}</div>` : ""}
+                ${badges ? `<div class="codex-card-types">${badges}</div>` : ""}
+              </div>
             </div>`;
         })
         .join("");
@@ -1131,7 +1149,24 @@
         </div>`;
     });
 
+    const expAllBtn = document.getElementById("maCodexExpandAllBtn");
+    if (expAllBtn) {
+      const allOpen = visibleKpIds.length > 0 && visibleKpIds.every(id => maExpandedCodexKpIds.has(id));
+      expAllBtn.textContent = allOpen ? "▴ 全部收起" : "▾ 全部展开";
+      expAllBtn.dataset.allOpen = allOpen ? "1" : "0";
+      expAllBtn._visibleIds = visibleKpIds;
+    }
+
     groupsEl.innerHTML = groupsHtml || `<div class="bank-card">当前筛选条件下暂无知识点卡片。</div>`;
+    groupsEl.querySelectorAll("[data-ma-kp-toggle]").forEach(el => {
+      el.addEventListener("click", () => {
+        window.DuoSound.click();
+        const kid = el.dataset.maKpToggle;
+        if (maExpandedCodexKpIds.has(kid)) maExpandedCodexKpIds.delete(kid);
+        else maExpandedCodexKpIds.add(kid);
+        renderCodex();
+      });
+    });
     groupsEl.querySelectorAll("[data-codex-start]").forEach(btn => {
       btn.addEventListener("click", () => {
         window.DuoSound.click();
@@ -1317,32 +1352,58 @@
 
   function renderMathanMistakeCardHtml(e) {
     const q = e.raw;
-    const sizePill = e.sizeBucket === "big"
-      ? `<span class="pill amber">🔸 大题 · ${escapeHtmlText(e.fineTypeLabel.replace(/^[^\s]+\s*/, ""))}</span>`
-      : `<span class="pill">🔹 小题 · ${escapeHtmlText(e.fineTypeLabel.replace(/^[^\s]+\s*/, ""))}</span>`;
-    const kpPill = `<span class="pill green">🧩 ${escapeHtmlText(e.kpName)}</span>`;
-    const timePill = `<span class="mistake-time-tag">🕒 ${escapeHtmlText(formatMistakeTimeLabel(e.addedAt))}</span>`;
+    const isOpen = maExpandedMistakeIds.has(e.id);
+    const fineName = e.fineTypeLabel.replace(/^[^\s]+\s*/, "");
+    const sizeText = `${e.sizeBucket === "big" ? "大题" : "小题"}·${fineName}`;
+    const timeText = formatMistakeTimeLabel(e.addedAt);
+    const metaLine = [sizeText, e.kpName, timeText].filter(Boolean).join(" · ");
+    const mems = MEM_ENGINE ? MEM_ENGINE.getQuestionMemories(state, e.id) : [];
+    const thread = MEM_ENGINE ? MEM_ENGINE.getThread(state, e.id) : null;
+    const hasThread = !!(thread && ((thread.messages && thread.messages.length) || thread.summary));
+    const memChip = mems.length
+      ? `<span class="mistake-mem-dot" title="已沉淀 ${mems.length} 条 AI 记忆">🧠 ${mems.length}</span>`
+      : (hasThread ? `<span class="mistake-mem-dot" title="已有 AI 答疑记录">💬</span>` : "");
+    const aiBtnLabel = mems.length ? `🐳 AI 记忆 (${mems.length})` : (hasThread ? "🐳 继续追问" : "🐳 问 AI");
+    const patBadges = (e.patternTags || []).map(pid => {
+      const info = TAGS_ENGINE ? TAGS_ENGINE.getPatternInfo(pid) : null;
+      return info ? `<span class="pill">${info.icon} ${escapeHtmlText(info.name)}</span>` : "";
+    }).join("");
+
     return `
-      <div class="bank-card">
-        <div class="bank-card-top">
-          <div class="bank-pills">
-            <span class="pill red">${e.isSprint ? "备考专项错题" : "天梯错题"}</span>
-            <span class="pill blue">来自关卡 ${escapeHtmlText(e.levelId)}</span>
-            ${sizePill}
-            ${kpPill}
-            ${timePill}
+      <div class="bank-card mistake-card ${isOpen ? "is-expanded" : ""}" data-ma-mistake-card="${escapeHtmlText(e.id)}">
+        <div class="mistake-card-l1" data-ma-mistake-toggle="${escapeHtmlText(e.id)}">
+          <div class="mistake-card-head">
+            <div class="mistake-head-left">
+              <span class="pill ${e.isSprint ? "red" : "blue"}">${e.isSprint ? `专项 ${escapeHtmlText(e.levelId)}` : `天梯 ${escapeHtmlText(e.levelId)}`}</span>
+              <span class="mistake-meta-line">${escapeHtmlText(metaLine)}</span>
+            </div>
+            <div class="mistake-head-right">
+              ${memChip}
+              <span class="mistake-expand-caret">${isOpen ? "▴" : "▾"}</span>
+            </div>
           </div>
-          <div class="exam-q-tools-right">
-            <button class="copy-ai-btn" data-copy-lm="${escapeHtmlText(e.id)}">📋 复制问 AI</button>
-            <button class="btn-duo btn-outline btn-sm" data-remove-mistake="${escapeHtmlText(e.id)}">标记已掌握 ✓</button>
+          <div class="bank-q-prompt mistake-card-prompt ${isOpen ? "" : "is-clamped"}">${format(q.prompt)}</div>
+        </div>
+        <div class="mistake-card-foot">
+          <button type="button" class="card-detail-toggle" data-ma-mistake-toggle="${escapeHtmlText(e.id)}">${isOpen ? "▴ 收起解析与记忆" : "📖 展开答案与记忆 ▾"}</button>
+          <div class="mistake-foot-actions">
+            <button type="button" class="note-edit-btn ${mems.length || hasThread ? "has-note" : ""}" data-open-tutor-ladder="${escapeHtmlText(e.id)}">${aiBtnLabel}</button>
+            <button type="button" class="btn-duo btn-outline btn-xs" data-remove-mistake="${escapeHtmlText(e.id)}">✓ 已掌握</button>
           </div>
         </div>
-        <div class="bank-q-prompt">${format(q.prompt)}</div>
-        <div class="bank-answer-box">
-          <div><strong>${formatQuestionAnswerSummary(q)}</strong></div>
-          <div style="margin-top:4px;">解析：${format(q.explanation)}</div>
+        <div class="mistake-card-drawer ${isOpen ? "" : "hidden"}">
+          <div class="bank-answer-box">
+            <div><strong>${formatQuestionAnswerSummary(q)}</strong></div>
+            <div style="margin-top:4px;">解析：${format(q.explanation)}</div>
+          </div>
+          ${renderNoteBlockHtml(e.id)}
+          <div class="mistake-drawer-tools">
+            <div class="bank-pills">${patBadges}</div>
+            <div class="exam-q-tools-right">
+              <button type="button" class="copy-ai-btn" data-copy-lm="${escapeHtmlText(e.id)}">📋 复制问 AI</button>
+            </div>
+          </div>
         </div>
-        ${renderNoteBlockHtml(e.id)}
       </div>`;
   }
 
@@ -1395,6 +1456,16 @@
     }
     const resetBtn = document.getElementById("maMistakeResetFilterBtn");
     if (resetBtn) resetBtn.classList.toggle("hidden", !hasActiveFilter);
+
+    const expBtn = document.getElementById("maMistakeExpandAllBtn");
+    if (expBtn) {
+      const visibleIds = filtered.map(e => e.id);
+      const allOpen = visibleIds.length > 0 && visibleIds.every(id => maExpandedMistakeIds.has(id));
+      expBtn.textContent = allOpen ? "▴ 全部收起" : "▾ 全部展开";
+      expBtn.classList.toggle("hidden", visibleIds.length === 0);
+      expBtn.dataset.allOpen = allOpen ? "1" : "0";
+      expBtn._visibleIds = visibleIds;
+    }
 
     if (filtered.length === 0) {
       listEl.innerHTML = `
@@ -1455,6 +1526,16 @@
         </div>
       </div>
     `).join("");
+
+    listEl.querySelectorAll("[data-ma-mistake-toggle]").forEach(el => {
+      el.addEventListener("click", () => {
+        window.DuoSound.click();
+        const mid = el.dataset.maMistakeToggle;
+        if (maExpandedMistakeIds.has(mid)) maExpandedMistakeIds.delete(mid);
+        else maExpandedMistakeIds.add(mid);
+        renderMistakes();
+      });
+    });
 
     listEl.querySelectorAll("[data-remove-mistake]").forEach(b => {
       b.addEventListener("click", () => {
@@ -2499,11 +2580,24 @@
       });
     }
 
-    // 考点收集墙：搜索 + 筛选标签
+    // 考点收集墙：搜索 + 全部展开 + 筛选标签
     const codexSearch = document.getElementById("maCodexSearchInput");
     if (codexSearch) {
       codexSearch.addEventListener("input", () => {
         mathanCodexQuery = codexSearch.value || "";
+        renderCodex();
+      });
+    }
+    const maCodexExpandAllBtn = document.getElementById("maCodexExpandAllBtn");
+    if (maCodexExpandAllBtn) {
+      maCodexExpandAllBtn.addEventListener("click", () => {
+        window.DuoSound.click();
+        const ids = maCodexExpandAllBtn._visibleIds || [];
+        if (maCodexExpandAllBtn.dataset.allOpen === "1") {
+          ids.forEach(id => maExpandedCodexKpIds.delete(id));
+        } else {
+          ids.forEach(id => maExpandedCodexKpIds.add(id));
+        }
         renderCodex();
       });
     }
@@ -2554,6 +2648,19 @@
     if (maMSizeSel) maMSizeSel.addEventListener("change", () => { maMistakeFilterSize = maMSizeSel.value || "all"; renderMistakes(); });
     const maMTimeSel = document.getElementById("maMistakeFilterTime");
     if (maMTimeSel) maMTimeSel.addEventListener("change", () => { maMistakeFilterTime = maMTimeSel.value || "all"; renderMistakes(); });
+    const maMExpandAll = document.getElementById("maMistakeExpandAllBtn");
+    if (maMExpandAll) {
+      maMExpandAll.addEventListener("click", () => {
+        window.DuoSound.click();
+        const ids = maMExpandAll._visibleIds || [];
+        if (maMExpandAll.dataset.allOpen === "1") {
+          ids.forEach(id => maExpandedMistakeIds.delete(id));
+        } else {
+          ids.forEach(id => maExpandedMistakeIds.add(id));
+        }
+        renderMistakes();
+      });
+    }
     const maMResetBtn = document.getElementById("maMistakeResetFilterBtn");
     if (maMResetBtn) {
       maMResetBtn.addEventListener("click", () => {

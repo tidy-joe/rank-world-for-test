@@ -776,6 +776,98 @@ body.theme-calm .ma-roadmap-pill {
   border: 1px solid var(--border);
 }
 
+/* ==================== 7.5 成就墙 / 考点卡 / 错题卡 静雅降噪分层 ==================== */
+body.theme-calm .codex-hero-card,
+body.theme-calm .codex-course-card,
+body.theme-calm .codex-simple-card,
+body.theme-calm .codex-card,
+body.theme-calm .codex-ach-card,
+body.theme-calm .codex-type-chip,
+body.theme-calm .codex-paper-group {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+body.theme-calm .codex-ach-card {
+  border-style: solid;
+  background: #fafaf8;
+}
+body.theme-calm .codex-ach-card.unlocked {
+  background: #fdfaf0;
+  border-color: #e8d396;
+}
+body.theme-calm .codex-ach-bar {
+  height: 4px;
+  background: #eaeae5;
+}
+body.theme-calm .codex-ach-card.unlocked .codex-ach-bar-fill {
+  background: var(--gold);
+}
+body.theme-calm .codex-simple-card {
+  border-top: 3px solid var(--kp-color, var(--accent));
+}
+body.theme-calm .codex-simple-card.all-lit {
+  background: #f6fbf7;
+  border-color: #cde8d5;
+}
+body.theme-calm .codex-card.is-unlit {
+  background: #fafaf8;
+  border-style: solid;
+  opacity: 0.94;
+}
+body.theme-calm .codex-card.is-lit {
+  background: #ffffff;
+  border-color: #d6e9dc;
+  box-shadow: 0 1px 2px rgba(22, 128, 60, 0.05);
+}
+body.theme-calm .codex-card:hover {
+  transform: none;
+  border-color: var(--border-strong);
+}
+body.theme-calm .codex-card.is-expanded,
+body.theme-calm .mistake-card.is-expanded {
+  border-color: var(--accent-border);
+  box-shadow: 0 2px 10px rgba(47, 91, 234, 0.07);
+}
+body.theme-calm .codex-card-formula {
+  background: #f8f8f5;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+body.theme-calm .codex-card.is-lit .codex-card-formula {
+  background: #f6fbf7;
+  border-color: #dceee1;
+}
+body.theme-calm .codex-card-pitfall {
+  background: #fdf9f2;
+  border: 1px solid #f2e1c4;
+  color: #7c4a12;
+  border-radius: 9px;
+}
+body.theme-calm .codex-status-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+body.theme-calm .codex-status-badge.lit {
+  background: #eef8f1;
+  color: #166534;
+}
+body.theme-calm .codex-status-badge.unlit {
+  background: #f1f1ed;
+  color: var(--text-light);
+}
+body.theme-calm .mistake-mem-dot {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+body.theme-calm .card-detail-toggle:hover {
+  background: #f1f1ed;
+  color: var(--accent);
+}
+
 /* ==================== 8. 平板与手机端响应式同步（防止桌面高权重规则覆盖移动端） ==================== */
 @media (max-width: 1140px) {
   body.theme-calm .sidebar-left {
