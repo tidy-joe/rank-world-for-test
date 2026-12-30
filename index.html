@@ -560,6 +560,12 @@
           <span class="nav-label">学习天梯</span>
           <span class="nav-label-m">天梯</span>
         </button>
+        <button class="ma-nav-item" data-ma-view="exams" title="《大邮数学集 1.5.0》数学分析/高等数学 97 套历年真卷整卷试炼">
+          <span class="nav-icon">📝</span>
+          <span class="nav-label">大邮整卷试炼</span>
+          <span class="nav-label-m">整卷</span>
+          <span class="nav-badge" id="maNavExamsCount">97</span>
+        </button>
         <button class="ma-nav-item" data-ma-view="codex" title="收集成就墙：46 个细分考点 + 7 项里程碑成就">
           <span class="nav-icon">🏆</span>
           <span class="nav-label">收集成就墙</span>
@@ -677,6 +683,43 @@
         </div>
 
         <div class="ladder-container" id="maLadderContainer"></div>
+      </section>
+
+      <!-- 视图 1.5：大邮数学集 · 数学分析 97 套整卷试炼专区 -->
+      <section class="ma-view" id="ma-view-exams">
+        <div class="exam-hero-card">
+          <div class="exam-hero-left">
+            <span class="roadmap-pill ma-roadmap-pill">《大邮数学集 1.5.0》官方真题全收录</span>
+            <h1>📝 大邮数学集 · 数分整卷试炼场</h1>
+            <p class="ladder-sub">97 套北邮历年真卷（分析上期中 19 + 分析上期末 21 + 分析下期中 20 + 分析下期末 37），支持限时模考、逐题过关/全局滚动双模式、客观题自动判分、主观题对答案自评与大肥鱼 AI 原题对照答疑！</p>
+          </div>
+          <div class="exam-hero-stats">
+            <div class="exam-stat-mini">
+              <span>已通关试卷</span>
+              <strong id="maExamsClearedText">0 / 97 套</strong>
+            </div>
+            <div class="exam-stat-mini">
+              <span>平均最高分</span>
+              <strong id="maExamsAvgScoreText">-- 分</strong>
+            </div>
+          </div>
+        </div>
+
+        <div id="maExamResumeSlot"></div>
+
+        <div class="codex-head-tools" style="margin-bottom:10px;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div class="exam-filter-tabs" id="maExamFilterTabs" style="margin-bottom:0;">
+            <button class="exam-tab active" data-ma-exam-cat="all">全部试卷 (97)</button>
+            <button class="exam-tab" data-ma-exam-cat="interactive" id="maExamTabInteractive">⚡ 互动自动判分 (16)</button>
+            <button class="exam-tab" data-ma-exam-cat="分析上期中">分析上期中 (19)</button>
+            <button class="exam-tab" data-ma-exam-cat="分析上期末">分析上期末 (21)</button>
+            <button class="exam-tab" data-ma-exam-cat="分析下期中">分析下期中 (20)</button>
+            <button class="exam-tab" data-ma-exam-cat="分析下期末">分析下期末 (37)</button>
+          </div>
+          <input type="search" id="maExamSearchInput" class="codex-search-input" style="max-width:260px;" placeholder="🔍 搜索年份/课程（如 2025 / 工科 / 高数 A）..." />
+        </div>
+
+        <div class="exams-grid" id="maExamsGrid"></div>
       </section>
 
       <!-- 视图 2：收集成就墙 -->
@@ -1905,6 +1948,7 @@
   <!-- 《大邮数学集》数学分析 · 分析之下 数据（独立命名空间 MATHAN_*，不触碰线代数据） -->
   <script src="js/data/mathan-curriculum.js"></script>
   <script src="js/data/mathan-paths.js"></script>
+  <script src="js/data/mathan-bupt-exams.js"></script>
   <script src="js/data/mathan-questions-ch1-2.js"></script>
   <script src="js/data/mathan-questions-ch3-4.js"></script>
   <script src="js/data/mathan-questions-ch5-6.js"></script>

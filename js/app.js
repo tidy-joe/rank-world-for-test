@@ -638,6 +638,28 @@
   let examTimerHandle = null;
   let briefingExamId = null;
 
+  // 多学科整卷考场宿主抽象：默认线代，切到「分析之下」时由 mathan-app 注入独立题库与存档
+  const LINALG_EXAM_HOST = {
+    subject: "linalg",
+    getExams: () => BUPT_EXAMS,
+    getState: () => state,
+    saveState: () => saveState(),
+    onChanged: () => {
+      renderStats();
+      renderExamsHall();
+      renderMistakes();
+      refreshNotesUI();
+    },
+    onArchived: () => {
+      renderAll();
+    }
+  };
+  let activeExamHost = LINALG_EXAM_HOST;
+  const getExamList = () => (activeExamHost && activeExamHost.getExams ? activeExamHost.getExams() : BUPT_EXAMS);
+  const getExamState = () => (activeExamHost && activeExamHost.getState ? activeExamHost.getState() : state);
+  const saveExamState = () => { if (activeExamHost && activeExamHost.saveState) activeExamHost.saveState(); else saveState(); };
+  const getExamSubject = () => (activeExamHost && activeExamHost.subject) || "linalg";
+
   function calcExamGrade(score) {
     if (score >= 90) return "S";
     if (score >= 80) return "A";
@@ -646,13 +668,15 @@
   }
 
   function isExamItemMistake(itemId) {
-    return (state.examMistakes || []).some(m => m.id === itemId);
+    const es = getExamState();
+    return (es.examMistakes || []).some(m => m.id === itemId);
   }
 
   function addExamMistake(ex, item, reason) {
-    state.examMistakes = state.examMistakes || [];
-    if (state.examMistakes.some(m => m.id === item.id)) return false;
-    state.examMistakes.unshift({
+    const es = getExamState();
+    es.examMistakes = es.examMistakes || [];
+    if (es.examMistakes.some(m => m.id === item.id)) return false;
+    es.examMistakes.unshift({
       id: item.id,
       examId: ex.id,
       examTitle: `#${ex.num} ${ex.title}`,
@@ -670,18 +694,18 @@
   }
 
   function toggleExamItemMistake(ex, item) {
-    state.examMistakes = state.examMistakes || [];
+    const es = getExamState();
+    es.examMistakes = es.examMistakes || [];
     const exists = isExamItemMistake(item.id);
     if (exists) {
-      state.examMistakes = state.examMistakes.filter(m => m.id !== item.id);
+      es.examMistakes = es.examMistakes.filter(m => m.id !== item.id);
       showToast(`已将「${item.no}」移出错题本`);
     } else {
       addExamMistake(ex, item, "主动标记大题错题");
       showToast(`📌 已将「${item.no}」加入错题本！`);
     }
-    saveState();
-    renderStats();
-    renderMistakes();
+    saveExamState();
+    if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
     if (examSession) {
       renderExamJumpBar();
       renderExamSheet();
@@ -714,9 +738,10 @@
     if (!examSession || !examSession.touched) return;
     const write = () => {
       if (!examSession || !examSession.touched) return;
-      state.examProgress = state.examProgress || {};
-      state.examProgress[examSession.exam.id] = examProgressSnapshot();
-      saveState();
+      const es = getExamState();
+      es.examProgress = es.examProgress || {};
+      es.examProgress[examSession.exam.id] = examProgressSnapshot();
+      saveExamState();
     };
     if (immediate) {
       if (examSaveTimer) {
@@ -734,9 +759,10 @@
   }
 
   function clearExamProgress(examId) {
-    if (state.examProgress && state.examProgress[examId]) {
-      delete state.examProgress[examId];
-      saveState();
+    const es = getExamState();
+    if (es.examProgress && es.examProgress[examId]) {
+      delete es.examProgress[examId];
+      saveExamState();
     }
   }
 
@@ -909,8 +935,10 @@
     });
   }
 
-  function openExamBrief(examId, inArena = false) {
-    const ex = BUPT_EXAMS.find(e => e.id === examId);
+  function openExamBrief(examId, inArena = false, customHost = null) {
+    if (customHost) activeExamHost = customHost;
+    else if (!inArena) activeExamHost = LINALG_EXAM_HOST;
+    const ex = getExamList().find(e => e.id === examId);
     if (!ex) return;
     briefingExamId = examId;
     const sum = ex.summary || { difficulty: 3, brief: "真题整卷试炼", highlights: [], kpDist: [] };
@@ -940,7 +968,8 @@
     const resumeBox = document.getElementById("ebResumeBox");
     const startStepBtn = document.getElementById("ebStartStepBtn");
     const startScrollBtn = document.getElementById("ebStartScrollBtn");
-    const snap = !inArena && state.examProgress && state.examProgress[examId];
+    const es = getExamState();
+    const snap = !inArena && es.examProgress && es.examProgress[examId];
     if (inArena) {
       actionsEl.classList.add("hidden");
       if (resumeBox) resumeBox.classList.add("hidden");
@@ -1001,7 +1030,7 @@
   }
 
   function openExamArena(examId, mode = "step") {
-    const ex = BUPT_EXAMS.find(e => e.id === examId);
+    const ex = getExamList().find(e => e.id === examId);
     if (!ex) return;
 
     // 重新开始：清掉该卷已保存的旧进度快照
@@ -1063,9 +1092,11 @@
   }
 
   // 用保存的进度快照恢复上次考场
-  function restoreExamSession(examId) {
-    const ex = BUPT_EXAMS.find(e => e.id === examId);
-    const snap = state.examProgress && state.examProgress[examId];
+  function restoreExamSession(examId, customHost = null) {
+    if (customHost) activeExamHost = customHost;
+    const ex = getExamList().find(e => e.id === examId);
+    const es = getExamState();
+    const snap = es.examProgress && es.examProgress[examId];
     if (!ex || !snap) return false;
 
     const items = ex.items || [];
@@ -1493,17 +1524,20 @@
           ? `${String.fromCharCode(65 + picked)}. ${it.options[picked]}`
           : "";
         if (MEM_UI) {
+          const examSubj = getExamSubject();
           MEM_UI.openTutorForQuestion(
             buildTutorContextForExam(ex, it, {
+              subject: examSubj,
               userWrongChoice: wrongTxt,
               scratchpad: examSession.scratchpads[it.id] || ""
             }),
             {
+              subject: examSubj,
               viewKind: "exam",
               spoilerFree: !revealed,
               onChanged: () => {
                 if (examSession) renderExamSheet();
-                refreshNotesUI();
+                if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
               }
             }
           );
@@ -1676,10 +1710,11 @@
     examSession.rewardClaimed = true;
     examSession.touched = true;
     persistExamProgress(true);
-    state.examRecords = state.examRecords || {};
-    const prev = state.examRecords[ex.id];
+    const es = getExamState();
+    es.examRecords = es.examRecords || {};
+    const prev = es.examRecords[ex.id];
     const best = prev ? Math.max(prev.bestScore, score) : score;
-    state.examRecords[ex.id] = {
+    es.examRecords[ex.id] = {
       bestScore: best,
       grade: calcExamGrade(best),
       attempts: (prev ? prev.attempts : 0) + 1
@@ -1690,48 +1725,50 @@
       if (window.LinalgPetUI) window.LinalgPetUI.notifyKnowledgeGain(kRes);
     }
 
-    // 针对整卷练习：把本卷已作答/自评的题目映射到「整卷题型 + 细分知识点」点亮收集墙
-    state.discoveredKps = state.discoveredKps || {};
-    state.discoveredExamTypes = state.discoveredExamTypes || {};
     const newKpNames = [];
     const touchedKps = new Set();
+    if (getExamSubject() === "linalg") {
+      // 针对线代整卷练习：把本卷已作答/自评的题目映射到「整卷题型 + 细分知识点」点亮收集墙
+      state.discoveredKps = state.discoveredKps || {};
+      state.discoveredExamTypes = state.discoveredExamTypes || {};
+      (examSession.items || []).forEach(it => {
+        const answered =
+          it.kind === "choice"
+            ? examSession.choiceAnswers[it.id] !== undefined
+            : (examSession.subjScores[it.id] || 0) > 0 || examSession.submitted;
+        if (!answered) return;
 
-    (examSession.items || []).forEach(it => {
-      const answered =
-        it.kind === "choice"
-          ? examSession.choiceAnswers[it.id] !== undefined
-          : (examSession.subjScores[it.id] || 0) > 0 || examSession.submitted;
-      if (!answered) return;
+        const eType = KP_CATALOG.resolveExamItemType(it);
+        state.discoveredExamTypes[eType] = (state.discoveredExamTypes[eType] || 0) + 1;
 
-      const eType = KP_CATALOG.resolveExamItemType(it);
-      state.discoveredExamTypes[eType] = (state.discoveredExamTypes[eType] || 0) + 1;
-
-      const kpIds = KP_CATALOG.resolveExamItemKpIds(it) || [];
-      kpIds.forEach(kpId => {
-        const kpItem = KP_CATALOG.ITEM_MAP[kpId];
-        if (!kpItem) return;
-        touchedKps.add(kpId);
-        const isNew = !state.discoveredKps[kpId];
-        if (isNew) {
-          state.discoveredKps[kpId] = { count: 0, examCount: 0, exams: [], types: {} };
-          newKpNames.push(kpItem.name);
-        }
-        const rec = state.discoveredKps[kpId];
-        rec.examCount = (rec.examCount || 0) + 1;
-        rec.exams = rec.exams || [];
-        const tag = `#${ex.num}`;
-        if (!rec.exams.includes(tag)) rec.exams.push(tag);
+        const kpIds = KP_CATALOG.resolveExamItemKpIds(it) || [];
+        kpIds.forEach(kpId => {
+          const kpItem = KP_CATALOG.ITEM_MAP[kpId];
+          if (!kpItem) return;
+          touchedKps.add(kpId);
+          const isNew = !state.discoveredKps[kpId];
+          if (isNew) {
+            state.discoveredKps[kpId] = { count: 0, examCount: 0, exams: [], types: {} };
+            newKpNames.push(kpItem.name);
+          }
+          const rec = state.discoveredKps[kpId];
+          rec.examCount = (rec.examCount || 0) + 1;
+          rec.exams = rec.exams || [];
+          const tag = `#${ex.num}`;
+          if (!rec.exams.includes(tag)) rec.exams.push(tag);
+        });
       });
-    });
+    }
 
-    saveState();
+    saveExamState();
     window.DuoSound.chest();
     showToast(
       newKpNames.length > 0
         ? `🏆 整卷归档（${score}分 · ${grade}级）：新点亮 ${newKpNames.length} 个知识点，共覆盖 ${touchedKps.size} 个考点！`
-        : `🏆 整卷归档（${score}分 · ${grade}级）：本次共覆盖 ${touchedKps.size} 个细分考点！`
+        : `🏆 整卷归档成功（${score}分 · ${grade}级），大肥鱼学识值已入账！`
     );
-    renderAll();
+    if (activeExamHost && activeExamHost.onArchived) activeExamHost.onArchived();
+    else renderAll();
     renderExamSheet();
     updateGuideDialog(
       `《大邮数学集》#${ex.num} 已归档（${score} 分 · ${grade} 级），本卷覆盖了 ${touchedKps.size} 个考点${
@@ -5741,6 +5778,13 @@
   // 供《大邮数学集》数学分析模块（分析之下）复用的桥接：仅暴露吉祥物渲染 / 音效同步 / 临时弹层收起，不改变线代任何状态与存档
   window.LinalgApp = {
     renderMascot,
+    examProgressSummary,
+    openSubjectExamBrief(examId, hostCfg) {
+      openExamBrief(examId, false, hostCfg);
+    },
+    restoreSubjectExam(examId, hostCfg) {
+      return restoreExamSession(examId, hostCfg);
+    },
     syncSound() {
       if (window.DuoSound) window.DuoSound.setEnabled(state.soundEnabled);
     },

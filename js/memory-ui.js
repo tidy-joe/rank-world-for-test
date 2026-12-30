@@ -33,7 +33,7 @@ window.LinalgMemoryUI = (function () {
       mobAiBtnId: "mathanMobAiBtn",
       navBadgeId: "maNavNotesCount",
       lessonRecallId: "maLessonMemoryRecall",
-      hasExams: false
+      hasExams: true
     }
   };
 

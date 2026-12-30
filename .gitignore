@@ -1,0 +1,2 @@
+# Keep large source PDFs local (already extracted into js/data/*.js)
+*.pdf

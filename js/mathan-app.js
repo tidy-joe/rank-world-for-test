@@ -11,6 +11,7 @@
 
   const CURRICULUM = window.MATHAN_CURRICULUM || { chapters: [] };
   const PATHS = window.MATHAN_PATHS || [];
+  const MA_EXAMS = window.MATHAN_BUPT_EXAMS || [];
   const EXAM_SPRINT = window.MATHAN_EXAM_SPRINT_META || { notePacks: {}, levels: [] };
   const QUESTIONS = window.MATHAN_QUESTIONS || {};
   const KP_CATALOG = window.MATHAN_KP_CATALOG || {
@@ -28,7 +29,7 @@
     choice: "选择题",
     truefalse: "判断题",
     numeric: "计算填空",
-    matrix_fill: "矩阵/向量填表",
+    matrix_fill: "填表/分步填空",
     pair_match: "概念配对"
   };
   const TYPE_ORDER = ["choice", "truefalse", "numeric", "matrix_fill", "pair_match"];
@@ -45,6 +46,9 @@
     gems: 60,
     completedLevels: {},
     openedChests: {},
+    examRecords: {},
+    examProgress: {},
+    examMistakes: [],
     mistakes: [],
     mistakeMeta: {},
     questionNotes: {},
@@ -2203,6 +2207,175 @@
     );
   }
 
+  // ==================== 大邮数学集 · 97 套数学分析整卷试炼 ====================
+  let activeMaExamCat = "all";
+  let maExamSearchQuery = "";
+
+  const MA_EXAM_HOST = {
+    subject: "mathan",
+    getExams: () => MA_EXAMS,
+    getState: () => state,
+    saveState: () => saveState(),
+    onChanged: () => {
+      renderStats();
+      renderMaExamsHall();
+      renderMistakes();
+      renderNotes();
+    },
+    onArchived: () => {
+      renderMathanAll();
+    }
+  };
+
+  function renderMaExamResumeBanner() {
+    const slot = document.getElementById("maExamResumeSlot");
+    if (!slot || !window.LinalgApp || !window.LinalgApp.examProgressSummary) return;
+    const candidates = Object.keys(state.examProgress || {})
+      .map(id => ({ ex: MA_EXAMS.find(e => e.id === id), snap: state.examProgress[id] }))
+      .filter(x => x.ex && x.snap && !(x.snap.submitted && x.snap.rewardClaimed))
+      .sort((a, b) => (b.snap.updatedAt || 0) - (a.snap.updatedAt || 0));
+    const top = candidates[0];
+    if (!top) {
+      slot.innerHTML = "";
+      return;
+    }
+    const info = window.LinalgApp.examProgressSummary(top.snap, top.ex);
+    const fmtClock = sec => {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+    const subText = info.submitted
+      ? `已交卷待归档 · 预计 ${info.score} 分（${info.grade} 级）`
+      : `做到第 ${info.index + 1} / ${info.total} 题 · 已作答 ${info.answered} 题 · 剩余 ${fmtClock(info.remainingSec)}`;
+    slot.innerHTML = `
+      <div class="exam-resume-card">
+        <div class="exam-resume-info">
+          <span class="pill amber">⏸ 上次考场进度${candidates.length > 1 ? ` · 另有 ${candidates.length - 1} 套待续` : ""}</span>
+          <div class="exam-resume-title">#${top.ex.num} ${top.ex.title}</div>
+          <div class="exam-resume-sub">${subText}</div>
+        </div>
+        <div class="exam-resume-actions">
+          <button class="btn-duo btn-green btn-sm" id="maExamResumeGoBtn">${info.submitted ? "▶ 恢复并归档成绩" : "▶ 一键恢复进度"}</button>
+          <button class="btn-duo btn-ghost btn-sm" id="maExamResumeDropBtn">放弃</button>
+        </div>
+      </div>
+    `;
+    document.getElementById("maExamResumeGoBtn").addEventListener("click", () => {
+      if (window.DuoSound) window.DuoSound.click();
+      window.LinalgApp.restoreSubjectExam(top.ex.id, MA_EXAM_HOST);
+    });
+    document.getElementById("maExamResumeDropBtn").addEventListener("click", () => {
+      if (state.examProgress && state.examProgress[top.ex.id]) {
+        delete state.examProgress[top.ex.id];
+        saveState();
+        showToast("🗑 已放弃该卷上次进度");
+        renderMaExamsHall();
+      }
+    });
+  }
+
+  function renderMaExamsHall() {
+    const grid = document.getElementById("maExamsGrid");
+    if (!grid) return;
+
+    const navBadge = document.getElementById("maNavExamsCount");
+    if (navBadge) navBadge.textContent = String(MA_EXAMS.length);
+
+    const clearedIds = Object.keys(state.examRecords || {});
+    const clearedEl = document.getElementById("maExamsClearedText");
+    if (clearedEl) clearedEl.textContent = `${clearedIds.length} / ${MA_EXAMS.length} 套`;
+    const avgEl = document.getElementById("maExamsAvgScoreText");
+    if (avgEl) {
+      if (clearedIds.length > 0) {
+        const avg = Math.round(
+          clearedIds.reduce((sum, id) => sum + (state.examRecords[id].bestScore || 0), 0) / clearedIds.length
+        );
+        avgEl.textContent = `${avg} 分`;
+      } else {
+        avgEl.textContent = "-- 分";
+      }
+    }
+
+    const intTab = document.getElementById("maExamTabInteractive");
+    if (intTab) {
+      const intCnt = MA_EXAMS.filter(e => e.interactive).length;
+      intTab.textContent = `⚡ 互动自动判分 (${intCnt})`;
+    }
+
+    renderMaExamResumeBanner();
+
+    const kw = (maExamSearchQuery || "").trim().toLowerCase();
+    const filtered = MA_EXAMS.filter(ex => {
+      if (activeMaExamCat === "interactive" && !ex.interactive) return false;
+      if (activeMaExamCat !== "all" && activeMaExamCat !== "interactive" && ex.category !== activeMaExamCat) return false;
+      if (kw) {
+        const hay = `#${ex.num} ${ex.title} ${ex.school} ${ex.category} ${(ex.summary && ex.summary.highlights ? ex.summary.highlights.join(" ") : "")}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty-state"><div class="empty-emoji">🔍</div><h3>没有找到匹配的真卷</h3><p>换个关键词或切换分类试试吧～</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(ex => {
+      const rec = state.examRecords && state.examRecords[ex.id];
+      const snap = state.examProgress && state.examProgress[ex.id];
+      const snapInfo = snap && window.LinalgApp && window.LinalgApp.examProgressSummary
+        ? window.LinalgApp.examProgressSummary(snap, ex)
+        : null;
+      const sum = ex.summary || { difficulty: 3, brief: "", highlights: [] };
+      const stars = "★".repeat(sum.difficulty || 3) + "☆".repeat(5 - (sum.difficulty || 3));
+      const statusBadge = rec
+        ? `<span class="exam-grade-badge grade-${rec.grade}">${rec.grade} 级 · ${rec.bestScore}分</span>`
+        : snapInfo && !(snapInfo.submitted && snapInfo.rewardClaimed)
+          ? `<span class="pill amber">⏸ 进行中 ${snapInfo.index + 1}/${snapInfo.total}</span>`
+          : `<span class="pill">未挑战</span>`;
+
+      return `
+        <article class="exam-card${rec ? " is-cleared" : ""}" data-ma-exam-id="${ex.id}">
+          <div class="exam-card-head">
+            <div class="exam-card-badges">
+              <span class="pill blue">#${ex.num}</span>
+              <span class="pill">${ex.category}</span>
+              ${ex.interactive ? '<span class="pill green">⚡ 客观题自动判分</span>' : ""}
+            </div>
+            ${statusBadge}
+          </div>
+          <h3 class="exam-card-title">${ex.title}</h3>
+          <p class="exam-card-brief">${sum.brief || ""}</p>
+          <div class="exam-card-tags">
+            ${(sum.highlights || []).map(h => `<span class="pill">${h}</span>`).join("")}
+          </div>
+          <div class="exam-card-foot">
+            <span class="exam-card-meta">难度 ${stars} · 共 ${(ex.items || []).length} 题 · ${ex.durationMin} 分钟</span>
+            <button type="button" class="btn-duo btn-blue btn-sm" data-ma-open-exam="${ex.id}">${rec ? "再刷一遍" : (snapInfo ? "继续作答" : "进入考场")}</button>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    grid.querySelectorAll("[data-ma-open-exam]").forEach(btn => {
+      btn.addEventListener("click", e => {
+        e.stopPropagation();
+        if (window.DuoSound) window.DuoSound.click();
+        if (window.LinalgApp && window.LinalgApp.openSubjectExamBrief) {
+          window.LinalgApp.openSubjectExamBrief(btn.dataset.maOpenExam, MA_EXAM_HOST);
+        }
+      });
+    });
+    grid.querySelectorAll(".exam-card").forEach(card => {
+      card.addEventListener("click", () => {
+        if (window.DuoSound) window.DuoSound.click();
+        if (window.LinalgApp && window.LinalgApp.openSubjectExamBrief) {
+          window.LinalgApp.openSubjectExamBrief(card.dataset.maExamId, MA_EXAM_HOST);
+        }
+      });
+    });
+  }
+
   // ==================== 视图切换 ====================
   function switchMathanView(viewName) {
     document.querySelectorAll("#maMainNav .ma-nav-item").forEach(btn => {
@@ -2211,6 +2384,7 @@
     document.querySelectorAll(".ma-view").forEach(sec => {
       sec.classList.toggle("active", sec.id === `ma-view-${viewName}`);
     });
+    if (viewName === "exams") renderMaExamsHall();
     if (viewName === "bank") renderBank();
     if (viewName === "mistakes") renderMistakes();
     if (viewName === "notes") renderNotes();
@@ -2222,6 +2396,7 @@
     renderStats();
     renderPathSwitcher();
     renderLadder();
+    renderMaExamsHall();
     renderBank();
     renderCodex();
     renderMistakes();
@@ -2358,6 +2533,23 @@
         switchMathanView(btn.dataset.maView);
       });
     });
+
+    // 大邮数分整卷试炼：分类筛选 + 关键词搜索
+    document.querySelectorAll("#maExamFilterTabs .exam-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (window.DuoSound) window.DuoSound.click();
+        activeMaExamCat = btn.dataset.maExamCat || "all";
+        document.querySelectorAll("#maExamFilterTabs .exam-tab").forEach(b => b.classList.toggle("active", b === btn));
+        renderMaExamsHall();
+      });
+    });
+    const maExamSearch = document.getElementById("maExamSearchInput");
+    if (maExamSearch) {
+      maExamSearch.addEventListener("input", e => {
+        maExamSearchQuery = e.target.value || "";
+        renderMaExamsHall();
+      });
+    }
 
     // 自由跳关开关
     const freeToggle = document.getElementById("maFreeExploreToggle");
@@ -2848,6 +3040,7 @@
       saveState,
       showToast,
       openLevelPreview,
+      openExamBrief: id => window.LinalgApp && window.LinalgApp.openSubjectExamBrief(id, MA_EXAM_HOST),
       switchView: switchMathanView,
       resolveQuestionContextById,
       openLessonTutor: openCurrentLessonTutor,
