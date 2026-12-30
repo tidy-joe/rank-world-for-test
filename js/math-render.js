@@ -41,9 +41,13 @@ window.MathRender = (function () {
     '.m-boxed { display: inline-block; border: 1.3px solid currentColor; border-radius: 3px; padding: 0.5px 6px 1.5px; margin: 0 0.1em; }',
     '.m-stack { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; row-gap: 0.12em; line-height: 1.4; text-align: center; font-family: ' + MATH_FONT + '; }',
     '.m-stack-row { white-space: nowrap; }',
-    '.m-bigop { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.1em; line-height: 1.02; text-align: center; font-family: ' + MATH_FONT + '; }',
-    '.m-bigop-up, .m-bigop-lo { font-size: 0.68em; white-space: nowrap; }',
-    '.m-bigop-op { font-size: 1.45em; line-height: 0.95; }',
+    '.m-bigop { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.14em; line-height: 1.08; row-gap: 0.05em; text-align: center; font-family: ' + MATH_FONT + '; font-weight: 400; }',
+    '.m-bigop-up, .m-bigop-lo { font-size: 0.72em; white-space: nowrap; font-weight: 500; }',
+    '.m-bigop-op { font-size: 1.45em; line-height: 0.98; font-weight: 400; }',
+    '.m-bigop-int { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 0.18em 0 0.1em; font-family: ' + MATH_FONT + '; font-weight: 400; }',
+    '.m-bigop-int-op { font-size: 1.85em; line-height: 0.92; font-weight: 400; }',
+    '.m-bigop-int-lims { display: inline-flex; flex-direction: column; justify-content: space-between; align-items: flex-start; margin-left: 0.06em; row-gap: 0.34em; line-height: 1.05; }',
+    '.m-bigop-int-up, .m-bigop-int-lo { font-size: 0.72em; font-weight: 500; white-space: nowrap; }',
     '.m-sup { font-size: 0.7em; line-height: 0; vertical-align: super; }',
     '.m-sub { font-size: 0.7em; line-height: 0; vertical-align: sub; }',
     '.m-blank { display: inline-block; width: 3.4em; height: 1em; border-bottom: 1.3px solid currentColor; vertical-align: -0.12em; margin: 0 0.15em; }',
@@ -229,6 +233,15 @@ window.MathRender = (function () {
       const op = (parts[0] || "").trim();
       const lo = (parts[1] || "").trim();
       const up = (parts[2] || "").trim();
+      if (op === "∫" || op === "∬" || op === "∭" || op === "∮") {
+        if (!lo && !up) return '<span class="m-bigop-int"><span class="m-bigop-int-op">' + renderInline(op) + "</span></span>";
+        return '<span class="m-bigop-int">'
+          + '<span class="m-bigop-int-op">' + renderInline(op) + "</span>"
+          + '<span class="m-bigop-int-lims">'
+          + '<span class="m-bigop-int-up">' + (up ? renderInline(up) : "&nbsp;") + "</span>"
+          + '<span class="m-bigop-int-lo">' + (lo ? renderInline(lo) : "&nbsp;") + "</span>"
+          + "</span></span>";
+      }
       return '<span class="m-bigop">'
         + (up ? '<span class="m-bigop-up">' + renderInline(up) + "</span>" : "")
         + '<span class="m-bigop-op">' + renderInline(op) + "</span>"
