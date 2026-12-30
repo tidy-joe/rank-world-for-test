@@ -49,7 +49,7 @@ window.LearningMemory = (function () {
         expand: "【拓展模式】先简明讲清本题解法，再补充 1~2 个最相关的定理脉络、几何直觉或常见变式，层次清晰不堆砌。"
       },
       contextOptions: {
-        historyLimit: 24,
+        historyLimit: 60, // 60 条（30 轮问答）；设为 120 表示不限（发送本题全部历史）
         maxTokensTeacher: 0, // 0 = 不限制，跟随模型默认上限（如 DeepSeek 8K/64K）
         maxTokensExpand: 0,
         injectAnswerRef: true,
@@ -123,6 +123,15 @@ window.LearningMemory = (function () {
       }
       store.companion.contextOptions = ctxOpts;
       store.migratedUnlimitedTokensV1 = true;
+    }
+    // 一次性平滑迁移：把旧版默认 24 条对话上下文升级为 60 条
+    if (!store.migratedContextLimitV1) {
+      const ctxOpts = store.companion.contextOptions || {};
+      if (!ctxOpts.historyLimit || Number(ctxOpts.historyLimit) <= 24) {
+        ctxOpts.historyLimit = 60;
+      }
+      store.companion.contextOptions = ctxOpts;
+      store.migratedContextLimitV1 = true;
     }
     store.subject = subj;
     store.version = SCHEMA_VERSION;

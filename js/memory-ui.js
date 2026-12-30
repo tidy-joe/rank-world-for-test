@@ -51,6 +51,7 @@ window.LinalgMemoryUI = (function () {
   let tutorViewKind = "ladder"; // "ladder" | "exam" | "review"
   let tutorSpoilerFree = true;
   let tutorFullscreen = false;
+  let tutorShowQuestion = true;
   let tutorAbortCtrl = null;
   let tutorIsStreaming = false;
   let tutorIsExtracting = false;
@@ -1178,12 +1179,8 @@ window.LinalgMemoryUI = (function () {
       });
     }
 
-    // 有多轮对话或窄屏手机时自动收起题干预留更大阅读空间，桌面首次打开则展开题干
-    const detailsEl = document.getElementById("tutorPromptDetails");
-    if (detailsEl) {
-      const isNarrowMobile = typeof window !== "undefined" && window.innerWidth <= 720;
-      detailsEl.open = !isNarrowMobile && !(existing && existing.messages && existing.messages.length >= 2);
-    }
+    // 打开问 AI 时默认保留原题对照区，方便边看题干和选项边读 AI 回复
+    tutorShowQuestion = true;
 
     renderTutorModal();
     modal.classList.remove("hidden");
@@ -1246,9 +1243,19 @@ window.LinalgMemoryUI = (function () {
     });
 
     const box = document.getElementById("tutorModalBox");
-    if (box) box.classList.toggle("is-fullscreen", tutorFullscreen);
+    if (box) {
+      box.classList.toggle("is-fullscreen", tutorFullscreen);
+      box.classList.toggle("has-question-pane", tutorShowQuestion);
+    }
     const fsBtn = document.getElementById("tutorFullscreenBtn");
     if (fsBtn) fsBtn.textContent = tutorFullscreen ? "🗗 退出全屏" : "⛶ 全屏";
+    const toggleQBtn = document.getElementById("tutorToggleQuestionBtn");
+    if (toggleQBtn) {
+      toggleQBtn.classList.toggle("active", tutorShowQuestion);
+      toggleQBtn.textContent = tutorShowQuestion ? "📄 对照原题" : "📄 显示原题";
+    }
+    const qPane = document.getElementById("tutorQuestionPane");
+    if (qPane) qPane.classList.toggle("hidden", !tutorShowQuestion);
 
     // 标题与标签
     document.getElementById("tutorModalTitle").textContent = tutorCtx.title || `${compName} AI 伴学`;
@@ -1262,10 +1269,24 @@ window.LinalgMemoryUI = (function () {
       tagsEl.innerHTML = kpHtml + patHtml;
     }
 
-    // 题目预览
+    // 原题对照区（题干 + 全部选项 A/B/C/D + 可选错选标注/草稿）
     const promptEl = document.getElementById("tutorPromptPreview");
     if (promptEl) {
-      promptEl.innerHTML = window.MathRender ? window.MathRender.format(tutorCtx.prompt || "") : esc(tutorCtx.prompt || "");
+      const fmt = txt => (window.MathRender ? window.MathRender.format(txt || "") : esc(txt || ""));
+      let qHtml = `<div class="tutor-q-stem">${fmt(tutorCtx.prompt || "")}</div>`;
+      if (Array.isArray(tutorCtx.options) && tutorCtx.options.length) {
+        const wrongText = String(tutorCtx.userWrongChoice || "").trim();
+        qHtml += `<div class="tutor-q-opts">` + tutorCtx.options.map((opt, idx) => {
+          const letter = String.fromCharCode(65 + idx);
+          const optStr = String(opt == null ? "" : opt);
+          const isWrong = wrongText && (wrongText === optStr || wrongText.startsWith(`${letter}.`) || wrongText.startsWith(`${letter} `));
+          return `<div class="tutor-q-opt${isWrong ? " is-wrong" : ""}"><span class="tutor-q-opt-key">${letter}.</span><div class="tutor-q-opt-body">${fmt(optStr)}${isWrong ? '<span class="tutor-q-wrong-tag">上次错选</span>' : ""}</div></div>`;
+        }).join("") + `</div>`;
+      }
+      if (tutorCtx.scratchpad && String(tutorCtx.scratchpad).trim()) {
+        qHtml += `<details class="tutor-q-scratch"><summary>📝 我的草稿</summary><pre>${esc(String(tutorCtx.scratchpad).trim())}</pre></details>`;
+      }
+      promptEl.innerHTML = qHtml;
     }
 
     // 防剧透模式开关（仅教师模式生效，纯净模式与拓展模式隐藏避免干扰）
@@ -1310,13 +1331,14 @@ window.LinalgMemoryUI = (function () {
     // 更新上下文参数透明提示条
     const ctxHintEl = document.getElementById("tutorCtxHint");
     if (ctxHintEl) {
-      const histN = Number(ctxOpts.historyLimit) || 24;
+      const rawHist = ctxOpts.historyLimit != null ? Number(ctxOpts.historyLimit) : 60;
+      const histLabel = (rawHist <= 0 || rawHist >= 120) ? "记忆不限（全部）" : `记忆近 ${rawHist} 条`;
       const rawTok = (tutorMode === "expand" || tutorMode === "pure")
         ? Number(ctxOpts.maxTokensExpand || 0)
         : Number(ctxOpts.maxTokensTeacher || 0);
       const tokLabel = rawTok > 0 ? `最大输出 ${rawTok}` : "最大输出 不限（模型默认）";
       const modeName = tutorMode === "pure" ? "🫧 纯净模式（仅发题目信息，零额外提示词）" : (tutorMode === "expand" ? "🚀 拓展模式" : "👨‍🏫 教师模式");
-      ctxHintEl.textContent = `${modeName} · 记忆近 ${histN} 条 · ${tokLabel}`;
+      ctxHintEl.textContent = `${modeName} · ${histLabel} · ${tokLabel}`;
     }
 
     renderTutorChatMessages(messages, configured, compName, subj);
@@ -1621,9 +1643,10 @@ window.LinalgMemoryUI = (function () {
     document.getElementById("compTeacherPromptInput").value = (comp.modePrompts && comp.modePrompts.teacher) || "";
     document.getElementById("compExpandPromptInput").value = (comp.modePrompts && comp.modePrompts.expand) || "";
 
-    const hist = Number(ctxOpts.historyLimit) || 24;
-    document.getElementById("compHistRange").value = String(hist);
-    document.getElementById("compHistVal").textContent = String(hist);
+    const hist = ctxOpts.historyLimit != null ? Number(ctxOpts.historyLimit) : 60;
+    const histSliderVal = (hist <= 0 || hist >= 120) ? 120 : Math.max(20, Math.min(120, hist));
+    document.getElementById("compHistRange").value = String(histSliderVal);
+    document.getElementById("compHistVal").textContent = histSliderVal >= 120 ? "不限（全部对话）" : `${histSliderVal} 条`;
     document.getElementById("compMaxTokTeacher").value = String(ctxOpts.maxTokensTeacher != null ? ctxOpts.maxTokensTeacher : 0);
     document.getElementById("compMaxTokExpand").value = String(ctxOpts.maxTokensExpand != null ? ctxOpts.maxTokensExpand : 0);
     document.getElementById("compInjAns").checked = ctxOpts.injectAnswerRef !== false;
@@ -1673,7 +1696,7 @@ window.LinalgMemoryUI = (function () {
         expand: (document.getElementById("compExpandPromptInput").value || "").trim()
       },
       contextOptions: {
-        historyLimit: Number(document.getElementById("compHistRange").value) || 24,
+        historyLimit: Number(document.getElementById("compHistRange").value) || 60,
         maxTokensTeacher: Number(document.getElementById("compMaxTokTeacher").value || 0),
         maxTokensExpand: Number(document.getElementById("compMaxTokExpand").value || 0),
         injectAnswerRef: document.getElementById("compInjAns").checked,
@@ -1715,9 +1738,10 @@ window.LinalgMemoryUI = (function () {
       }
       if (src.contextOptions && typeof src.contextOptions === "object") {
         const co = src.contextOptions;
-        if (co.historyLimit) {
-          document.getElementById("compHistRange").value = String(co.historyLimit);
-          document.getElementById("compHistVal").textContent = String(co.historyLimit);
+        if (co.historyLimit != null) {
+          const v = (Number(co.historyLimit) <= 0 || Number(co.historyLimit) >= 120) ? 120 : Number(co.historyLimit);
+          document.getElementById("compHistRange").value = String(v);
+          document.getElementById("compHistVal").textContent = v >= 120 ? "不限（全部对话）" : `${v} 条`;
         }
         if (co.maxTokensTeacher) document.getElementById("compMaxTokTeacher").value = String(co.maxTokensTeacher);
         if (co.maxTokensExpand) document.getElementById("compMaxTokExpand").value = String(co.maxTokensExpand);
@@ -1913,6 +1937,22 @@ window.LinalgMemoryUI = (function () {
         if (window.DuoSound) window.DuoSound.click();
         openCompanionModal({ viewKind: tutorViewKind, mode: tutorMode, openPreview: true });
       });
+      const toggleQBtn = document.getElementById("tutorToggleQuestionBtn");
+      if (toggleQBtn) {
+        toggleQBtn.addEventListener("click", () => {
+          if (window.DuoSound) window.DuoSound.click();
+          tutorShowQuestion = !tutorShowQuestion;
+          renderTutorModal();
+        });
+      }
+      const collapseQBtn = document.getElementById("tutorQuestionCollapseBtn");
+      if (collapseQBtn) {
+        collapseQBtn.addEventListener("click", () => {
+          if (window.DuoSound) window.DuoSound.click();
+          tutorShowQuestion = false;
+          renderTutorModal();
+        });
+      }
       document.getElementById("tutorFullscreenBtn").addEventListener("click", () => {
         if (window.DuoSound) window.DuoSound.click();
         tutorFullscreen = !tutorFullscreen;
@@ -2074,7 +2114,8 @@ window.LinalgMemoryUI = (function () {
       const histRange = document.getElementById("compHistRange");
       if (histRange) {
         histRange.addEventListener("input", () => {
-          document.getElementById("compHistVal").textContent = histRange.value;
+          const v = Number(histRange.value);
+          document.getElementById("compHistVal").textContent = v >= 120 ? "不限（全部对话）" : `${v} 条`;
         });
       }
 

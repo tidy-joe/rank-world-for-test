@@ -5578,8 +5578,8 @@ body {
 #aiConfigModal { z-index: 330; }
 
 .tutor-modal-box {
-  max-width: 1080px !important;
-  width: min(96vw, 1080px) !important;
+  max-width: 1180px !important;
+  width: min(96vw, 1180px) !important;
   height: min(92vh, 880px);
   max-height: 94vh;
   display: flex;
@@ -5661,7 +5661,8 @@ body {
   cursor: pointer;
   white-space: nowrap;
 }
-.tutor-spoiler-btn.active {
+.tutor-spoiler-btn.active,
+.tutor-expand-btn.active {
   background: #eef2ff;
   border-color: #a5b4fc;
   color: #4338ca;
@@ -5682,27 +5683,136 @@ body {
 }
 #tutorModalTitle { font-size: 16.5px; margin: 0; }
 .tutor-tags-row { margin-top: 0; }
-.tutor-prompt-details {
-  background: var(--bg-soft);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 6px 10px;
-  margin-bottom: 8px;
+.tutor-workspace {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.tutor-question-pane {
+  width: 350px;
+  flex: 0 0 350px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-soft, #f8fafc);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.tutor-modal-box.is-fullscreen .tutor-question-pane {
+  width: clamp(340px, 31vw, 460px);
+  flex: 0 0 clamp(340px, 31vw, 460px);
+}
+.tutor-question-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
   font-size: 12.5px;
+  font-weight: 900;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.7);
   flex-shrink: 0;
 }
-.tutor-prompt-details summary {
-  cursor: pointer;
-  font-weight: 800;
+.tutor-q-hide-btn {
+  border: 1px solid var(--border);
+  background: #fff;
   color: var(--text-muted);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  cursor: pointer;
 }
+.tutor-q-hide-btn:hover { color: #1d4ed8; border-color: #93c5fd; }
 .tutor-prompt-preview {
-  margin-top: 6px;
-  max-height: 110px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.55;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.65;
+  color: var(--text);
+}
+.tutor-q-stem {
+  margin-bottom: 10px;
+}
+.tutor-q-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.tutor-q-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: #fff;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tutor-q-opt.is-wrong {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+.tutor-q-opt-key {
+  font-weight: 900;
+  color: #475569;
+  flex-shrink: 0;
+}
+.tutor-q-opt-body {
+  flex: 1;
+  min-width: 0;
+}
+.tutor-q-wrong-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 11px;
+  font-weight: 800;
+}
+.tutor-q-scratch {
+  margin-top: 10px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  font-size: 12px;
+}
+.tutor-q-scratch summary { cursor: pointer; font-weight: 800; color: #92400e; }
+.tutor-q-scratch pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  color: #78350f;
+}
+@media (max-width: 900px) {
+  .tutor-workspace {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tutor-question-pane {
+    width: 100%;
+    flex: 0 0 auto;
+    max-height: 28vh;
+  }
+  .tutor-prompt-preview {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
 }
 .tutor-recall-strip {
   display: flex;
@@ -5730,6 +5840,7 @@ body {
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
@@ -6993,15 +7104,17 @@ details.codex-ach-card .codex-ach-desc {
   .tutor-badge-row { gap: 4px; }
   .tutor-mode-seg { padding: 4px 7px; font-size: 11.5px; }
   .tutor-spoiler-btn, .tutor-cfg-pill { padding: 3px 7px; font-size: 11px; }
-  .tutor-prompt-details {
-    padding: 5px 8px;
-    margin-bottom: 6px;
+  .tutor-question-pane {
+    max-height: 26vh;
+    border-radius: 10px;
+  }
+  .tutor-question-head {
+    padding: 5px 9px;
     font-size: 12px;
   }
   .tutor-prompt-preview {
-    max-height: 84px;
-    overflow-y: auto;
-    font-size: 13px;
+    padding: 7px 9px;
+    font-size: 12.5px;
   }
   .tutor-recall-strip {
     flex-wrap: nowrap;

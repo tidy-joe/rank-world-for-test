@@ -5586,8 +5586,8 @@ body {
 #aiConfigModal { z-index: 330; }
 
 .tutor-modal-box {
-  max-width: 1080px !important;
-  width: min(96vw, 1080px) !important;
+  max-width: 1180px !important;
+  width: min(96vw, 1180px) !important;
   height: min(92vh, 880px);
   max-height: 94vh;
   display: flex;
@@ -5669,7 +5669,8 @@ body {
   cursor: pointer;
   white-space: nowrap;
 }
-.tutor-spoiler-btn.active {
+.tutor-spoiler-btn.active,
+.tutor-expand-btn.active {
   background: #eef2ff;
   border-color: #a5b4fc;
   color: #4338ca;
@@ -5690,27 +5691,136 @@ body {
 }
 #tutorModalTitle { font-size: 16.5px; margin: 0; }
 .tutor-tags-row { margin-top: 0; }
-.tutor-prompt-details {
-  background: var(--bg-soft);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 6px 10px;
-  margin-bottom: 8px;
+.tutor-workspace {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.tutor-question-pane {
+  width: 350px;
+  flex: 0 0 350px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-soft, #f8fafc);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.tutor-modal-box.is-fullscreen .tutor-question-pane {
+  width: clamp(340px, 31vw, 460px);
+  flex: 0 0 clamp(340px, 31vw, 460px);
+}
+.tutor-question-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
   font-size: 12.5px;
+  font-weight: 900;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.7);
   flex-shrink: 0;
 }
-.tutor-prompt-details summary {
-  cursor: pointer;
-  font-weight: 800;
+.tutor-q-hide-btn {
+  border: 1px solid var(--border);
+  background: #fff;
   color: var(--text-muted);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  cursor: pointer;
 }
+.tutor-q-hide-btn:hover { color: #1d4ed8; border-color: #93c5fd; }
 .tutor-prompt-preview {
-  margin-top: 6px;
-  max-height: 110px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.55;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.65;
+  color: var(--text);
+}
+.tutor-q-stem {
+  margin-bottom: 10px;
+}
+.tutor-q-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.tutor-q-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: #fff;
+  border: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tutor-q-opt.is-wrong {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+.tutor-q-opt-key {
+  font-weight: 900;
+  color: #475569;
+  flex-shrink: 0;
+}
+.tutor-q-opt-body {
+  flex: 1;
+  min-width: 0;
+}
+.tutor-q-wrong-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 11px;
+  font-weight: 800;
+}
+.tutor-q-scratch {
+  margin-top: 10px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  font-size: 12px;
+}
+.tutor-q-scratch summary { cursor: pointer; font-weight: 800; color: #92400e; }
+.tutor-q-scratch pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  color: #78350f;
+}
+@media (max-width: 900px) {
+  .tutor-workspace {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tutor-question-pane {
+    width: 100%;
+    flex: 0 0 auto;
+    max-height: 28vh;
+  }
+  .tutor-prompt-preview {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
 }
 .tutor-recall-strip {
   display: flex;
@@ -5738,6 +5848,7 @@ body {
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
@@ -7001,15 +7112,17 @@ details.codex-ach-card .codex-ach-desc {
   .tutor-badge-row { gap: 4px; }
   .tutor-mode-seg { padding: 4px 7px; font-size: 11.5px; }
   .tutor-spoiler-btn, .tutor-cfg-pill { padding: 3px 7px; font-size: 11px; }
-  .tutor-prompt-details {
-    padding: 5px 8px;
-    margin-bottom: 6px;
+  .tutor-question-pane {
+    max-height: 26vh;
+    border-radius: 10px;
+  }
+  .tutor-question-head {
+    padding: 5px 9px;
     font-size: 12px;
   }
   .tutor-prompt-preview {
-    max-height: 84px;
-    overflow-y: auto;
-    font-size: 13px;
+    padding: 7px 9px;
+    font-size: 12.5px;
   }
   .tutor-recall-strip {
     flex-wrap: nowrap;
@@ -9333,39 +9446,46 @@ body.theme-calm .card-detail-toggle:hover {
           </div>
         </div>
         <div class="tutor-win-controls">
+          <button type="button" class="tutor-expand-btn active" id="tutorToggleQuestionBtn" title="显示或隐藏左侧原题对照区">📄 对照原题</button>
           <button type="button" class="tutor-expand-btn" id="tutorFullscreenBtn" title="切换全屏沉浸阅读">⛶ 全屏</button>
           <button class="close-x" id="tutorCloseBtn" title="关闭 (Esc)">✕</button>
         </div>
       </div>
 
-      <details class="tutor-prompt-details" id="tutorPromptDetails" open>
-        <summary>📄 当前题目（点击可折叠腾出更多阅读空间）</summary>
-        <div class="tutor-prompt-preview" id="tutorPromptPreview"></div>
-      </details>
-
       <div class="tutor-recall-strip hidden" id="tutorRecallStrip"></div>
 
-      <!-- 纯净宽屏 AI 对话与记忆区 -->
-      <div id="tutorChatPane" class="tutor-pane">
-        <div class="tutor-messages" id="tutorMessagesList"></div>
-
-        <div class="tutor-quick-prompts" id="tutorQuickPrompts"></div>
-
-        <div class="tutor-input-row">
-          <textarea id="tutorInputBox" class="tutor-input" rows="2" placeholder="输入你的卡点、追问或想拓展的知识点（Enter 发送，Shift+Enter 换行）…"></textarea>
-          <button type="button" class="btn-duo btn-blue btn-sm" id="tutorSendBtn">发送 ↵</button>
-        </div>
-
-        <div class="tutor-saved-mem-bar hidden" id="tutorSavedMemBar"></div>
-
-        <div class="tutor-bottom-bar">
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="btn-duo btn-green btn-sm" id="tutorExtractBtn" title="调用你的 AI 从上方对话自动提炼结构化避坑/顿悟 Memory">🧠 从对话提炼存入 Memory</button>
-            <span class="tutor-ctx-hint" id="tutorCtxHint">上下文：近 24 条 · 最大输出 2048</span>
+      <!-- 左右分栏（桌面：左原题对照 · 右 AI 对话；窄屏自动上下分栏） -->
+      <div class="tutor-workspace" id="tutorWorkspace">
+        <aside class="tutor-question-pane" id="tutorQuestionPane" aria-label="原题对照区">
+          <div class="tutor-question-head">
+            <span>📄 原题对照</span>
+            <button type="button" class="tutor-q-hide-btn" id="tutorQuestionCollapseBtn" title="暂时收起原题区">收起</button>
           </div>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="btn-duo btn-ghost btn-sm" id="tutorInspectPromptBtn" title="查看本次实际发给 AI 的完整 System Prompt">🔍 看系统提示词</button>
-            <button type="button" class="btn-duo btn-ghost btn-sm" id="tutorClearChatBtn">🗑 清空本题对话</button>
+          <div class="tutor-prompt-preview" id="tutorPromptPreview"></div>
+        </aside>
+
+        <!-- 纯净宽屏 AI 对话与记忆区 -->
+        <div id="tutorChatPane" class="tutor-pane">
+          <div class="tutor-messages" id="tutorMessagesList"></div>
+
+          <div class="tutor-quick-prompts" id="tutorQuickPrompts"></div>
+
+          <div class="tutor-input-row">
+            <textarea id="tutorInputBox" class="tutor-input" rows="2" placeholder="输入你的卡点、追问或想拓展的知识点（Enter 发送，Shift+Enter 换行）…"></textarea>
+            <button type="button" class="btn-duo btn-blue btn-sm" id="tutorSendBtn">发送 ↵</button>
+          </div>
+
+          <div class="tutor-saved-mem-bar hidden" id="tutorSavedMemBar"></div>
+
+          <div class="tutor-bottom-bar">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn-duo btn-green btn-sm" id="tutorExtractBtn" title="调用你的 AI 从上方对话自动提炼结构化避坑/顿悟 Memory">🧠 从对话提炼存入 Memory</button>
+              <span class="tutor-ctx-hint" id="tutorCtxHint">上下文：近 60 条 · 最大输出 不限（模型默认）</span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn-duo btn-ghost btn-sm" id="tutorInspectPromptBtn" title="查看本次实际发给 AI 的完整 System Prompt">🔍 看系统提示词</button>
+              <button type="button" class="btn-duo btn-ghost btn-sm" id="tutorClearChatBtn">🗑 清空本题对话</button>
+            </div>
           </div>
         </div>
       </div>
@@ -9510,8 +9630,8 @@ body.theme-calm .card-detail-toggle:hover {
           <div class="comp-section-title">4. 上下文窗口与环境信息注入控制（告别黑盒灌注）</div>
           <div class="ai-form-grid-3">
             <div>
-              <label class="ai-field-label">对话记忆条数：<strong id="compHistVal">24</strong> 条</label>
-              <input type="range" id="compHistRange" min="10" max="40" step="2" value="24" style="width:100%;" />
+              <label class="ai-field-label">对话记忆条数：<strong id="compHistVal">60 条</strong></label>
+              <input type="range" id="compHistRange" min="20" max="120" step="10" value="60" style="width:100%;" />
             </div>
             <div>
               <label class="ai-field-label">教师模式最大输出</label>
@@ -25575,7 +25695,7 @@ window.LearningMemory = (function () {
         expand: "【拓展模式】先简明讲清本题解法，再补充 1~2 个最相关的定理脉络、几何直觉或常见变式，层次清晰不堆砌。"
       },
       contextOptions: {
-        historyLimit: 24,
+        historyLimit: 60, // 60 条（30 轮问答）；设为 120 表示不限（发送本题全部历史）
         maxTokensTeacher: 0, // 0 = 不限制，跟随模型默认上限（如 DeepSeek 8K/64K）
         maxTokensExpand: 0,
         injectAnswerRef: true,
@@ -25649,6 +25769,15 @@ window.LearningMemory = (function () {
       }
       store.companion.contextOptions = ctxOpts;
       store.migratedUnlimitedTokensV1 = true;
+    }
+    // 一次性平滑迁移：把旧版默认 24 条对话上下文升级为 60 条
+    if (!store.migratedContextLimitV1) {
+      const ctxOpts = store.companion.contextOptions || {};
+      if (!ctxOpts.historyLimit || Number(ctxOpts.historyLimit) <= 24) {
+        ctxOpts.historyLimit = 60;
+      }
+      store.companion.contextOptions = ctxOpts;
+      store.migratedContextLimitV1 = true;
     }
     store.subject = subj;
     store.version = SCHEMA_VERSION;
@@ -26975,7 +27104,7 @@ window.LinalgAITutor = (function () {
       }
       if (ctxOpts.injectAnswerRef !== false) {
         if (ctx.answerSummary) parts.push(`参考答案：${clean(ctx.answerSummary)}`);
-        if (ctx.explanation) parts.push(`参考解析：${clean(ctx.explanation).slice(0, 320)}`);
+        if (ctx.explanation) parts.push(`参考解析：${clean(ctx.explanation).slice(0, 1200)}`);
       }
       const kpNames = (ctx.kpIds || []).map(k => (TAGS ? TAGS.getKpName(k) : k)).filter(Boolean);
       const patNames = (ctx.patternTags || []).map(p => (TAGS && TAGS.getPatternInfo(p) ? TAGS.getPatternInfo(p).name : p)).filter(Boolean);
@@ -26987,7 +27116,7 @@ window.LinalgAITutor = (function () {
           parts.push(`学生错选：${ctx.userWrongChoice || wc.pickedText}`);
         }
         if (ctx.scratchpad && String(ctx.scratchpad).trim()) {
-          parts.push(`学生草稿：${String(ctx.scratchpad).trim().slice(0, 400)}`);
+          parts.push(`学生草稿：${String(ctx.scratchpad).trim().slice(0, 1200)}`);
         }
       }
     }
@@ -26997,7 +27126,7 @@ window.LinalgAITutor = (function () {
       const recalled = MEM.recallForQuestion(
         appState,
         { qid: ctx.qid, kpIds: ctx.kpIds, patternTags: ctx.patternTags },
-        { limit: 3 }
+        { limit: 5 }
       ).items;
       if (recalled.length) {
         parts.push("");
@@ -27022,7 +27151,10 @@ window.LinalgAITutor = (function () {
     const store = MEM ? MEM.ensureStore(appState) : null;
     const ctxOpts = (store && store.companion && store.companion.contextOptions) || {};
     const mode = ["pure", "teacher", "expand"].includes(opts.mode) ? opts.mode : "teacher";
-    const historyLimit = Math.max(8, Math.min(60, Number(ctxOpts.historyLimit) || 24));
+    const rawHist = ctxOpts.historyLimit != null ? Number(ctxOpts.historyLimit) : 60;
+    // 0 或 >= 120 表示不限条数（发送本题全部历史对话）
+    const unlimitedHistory = rawHist <= 0 || rawHist >= 120;
+    const historyLimit = unlimitedHistory ? 0 : Math.max(10, Math.min(120, rawHist));
     const rawMaxTok = (mode === "expand" || mode === "pure")
       ? Number(ctxOpts.maxTokensExpand)
       : Number(ctxOpts.maxTokensTeacher);
@@ -27030,9 +27162,9 @@ window.LinalgAITutor = (function () {
     const maxTokens = rawMaxTok > 0 ? Math.max(1000, Math.min(65536, rawMaxTok)) : 0;
 
     const sys = buildTutorSystemPrompt(appState, ctx, opts);
-    const trimmedHistory = (historyMessages || [])
-      .filter(m => m && (m.role === "user" || m.role === "assistant") && m.content)
-      .slice(-historyLimit)
+    const validHistory = (historyMessages || [])
+      .filter(m => m && (m.role === "user" || m.role === "assistant") && m.content);
+    const trimmedHistory = (unlimitedHistory ? validHistory : validHistory.slice(-historyLimit))
       .map(m => ({ role: m.role, content: m.content }));
 
     const apiMessages = sys ? [{ role: "system", content: sys }, ...trimmedHistory] : trimmedHistory;
@@ -27089,8 +27221,8 @@ window.LinalgAITutor = (function () {
     const patList = (ctx.patternTags || []).map(p => `${p}(${TAGS && TAGS.getPatternInfo(p) ? TAGS.getPatternInfo(p).name : p})`).join(", ");
 
     const transcript = (historyMessages || [])
-      .slice(-10)
-      .map(m => `${m.role === "user" ? "学生" : "AI"}：${String(m.content || "").slice(0, 600)}`)
+      .slice(-20)
+      .map(m => `${m.role === "user" ? "学生" : "AI"}：${String(m.content || "").slice(0, 1200)}`)
       .join("\n\n");
 
     const prompt = [
@@ -27295,6 +27427,7 @@ window.LinalgMemoryUI = (function () {
   let tutorViewKind = "ladder"; // "ladder" | "exam" | "review"
   let tutorSpoilerFree = true;
   let tutorFullscreen = false;
+  let tutorShowQuestion = true;
   let tutorAbortCtrl = null;
   let tutorIsStreaming = false;
   let tutorIsExtracting = false;
@@ -28422,12 +28555,8 @@ window.LinalgMemoryUI = (function () {
       });
     }
 
-    // 有多轮对话或窄屏手机时自动收起题干预留更大阅读空间，桌面首次打开则展开题干
-    const detailsEl = document.getElementById("tutorPromptDetails");
-    if (detailsEl) {
-      const isNarrowMobile = typeof window !== "undefined" && window.innerWidth <= 720;
-      detailsEl.open = !isNarrowMobile && !(existing && existing.messages && existing.messages.length >= 2);
-    }
+    // 打开问 AI 时默认保留原题对照区，方便边看题干和选项边读 AI 回复
+    tutorShowQuestion = true;
 
     renderTutorModal();
     modal.classList.remove("hidden");
@@ -28490,9 +28619,19 @@ window.LinalgMemoryUI = (function () {
     });
 
     const box = document.getElementById("tutorModalBox");
-    if (box) box.classList.toggle("is-fullscreen", tutorFullscreen);
+    if (box) {
+      box.classList.toggle("is-fullscreen", tutorFullscreen);
+      box.classList.toggle("has-question-pane", tutorShowQuestion);
+    }
     const fsBtn = document.getElementById("tutorFullscreenBtn");
     if (fsBtn) fsBtn.textContent = tutorFullscreen ? "🗗 退出全屏" : "⛶ 全屏";
+    const toggleQBtn = document.getElementById("tutorToggleQuestionBtn");
+    if (toggleQBtn) {
+      toggleQBtn.classList.toggle("active", tutorShowQuestion);
+      toggleQBtn.textContent = tutorShowQuestion ? "📄 对照原题" : "📄 显示原题";
+    }
+    const qPane = document.getElementById("tutorQuestionPane");
+    if (qPane) qPane.classList.toggle("hidden", !tutorShowQuestion);
 
     // 标题与标签
     document.getElementById("tutorModalTitle").textContent = tutorCtx.title || `${compName} AI 伴学`;
@@ -28506,10 +28645,24 @@ window.LinalgMemoryUI = (function () {
       tagsEl.innerHTML = kpHtml + patHtml;
     }
 
-    // 题目预览
+    // 原题对照区（题干 + 全部选项 A/B/C/D + 可选错选标注/草稿）
     const promptEl = document.getElementById("tutorPromptPreview");
     if (promptEl) {
-      promptEl.innerHTML = window.MathRender ? window.MathRender.format(tutorCtx.prompt || "") : esc(tutorCtx.prompt || "");
+      const fmt = txt => (window.MathRender ? window.MathRender.format(txt || "") : esc(txt || ""));
+      let qHtml = `<div class="tutor-q-stem">${fmt(tutorCtx.prompt || "")}</div>`;
+      if (Array.isArray(tutorCtx.options) && tutorCtx.options.length) {
+        const wrongText = String(tutorCtx.userWrongChoice || "").trim();
+        qHtml += `<div class="tutor-q-opts">` + tutorCtx.options.map((opt, idx) => {
+          const letter = String.fromCharCode(65 + idx);
+          const optStr = String(opt == null ? "" : opt);
+          const isWrong = wrongText && (wrongText === optStr || wrongText.startsWith(`${letter}.`) || wrongText.startsWith(`${letter} `));
+          return `<div class="tutor-q-opt${isWrong ? " is-wrong" : ""}"><span class="tutor-q-opt-key">${letter}.</span><div class="tutor-q-opt-body">${fmt(optStr)}${isWrong ? '<span class="tutor-q-wrong-tag">上次错选</span>' : ""}</div></div>`;
+        }).join("") + `</div>`;
+      }
+      if (tutorCtx.scratchpad && String(tutorCtx.scratchpad).trim()) {
+        qHtml += `<details class="tutor-q-scratch"><summary>📝 我的草稿</summary><pre>${esc(String(tutorCtx.scratchpad).trim())}</pre></details>`;
+      }
+      promptEl.innerHTML = qHtml;
     }
 
     // 防剧透模式开关（仅教师模式生效，纯净模式与拓展模式隐藏避免干扰）
@@ -28554,13 +28707,14 @@ window.LinalgMemoryUI = (function () {
     // 更新上下文参数透明提示条
     const ctxHintEl = document.getElementById("tutorCtxHint");
     if (ctxHintEl) {
-      const histN = Number(ctxOpts.historyLimit) || 24;
+      const rawHist = ctxOpts.historyLimit != null ? Number(ctxOpts.historyLimit) : 60;
+      const histLabel = (rawHist <= 0 || rawHist >= 120) ? "记忆不限（全部）" : `记忆近 ${rawHist} 条`;
       const rawTok = (tutorMode === "expand" || tutorMode === "pure")
         ? Number(ctxOpts.maxTokensExpand || 0)
         : Number(ctxOpts.maxTokensTeacher || 0);
       const tokLabel = rawTok > 0 ? `最大输出 ${rawTok}` : "最大输出 不限（模型默认）";
       const modeName = tutorMode === "pure" ? "🫧 纯净模式（仅发题目信息，零额外提示词）" : (tutorMode === "expand" ? "🚀 拓展模式" : "👨‍🏫 教师模式");
-      ctxHintEl.textContent = `${modeName} · 记忆近 ${histN} 条 · ${tokLabel}`;
+      ctxHintEl.textContent = `${modeName} · ${histLabel} · ${tokLabel}`;
     }
 
     renderTutorChatMessages(messages, configured, compName, subj);
@@ -28865,9 +29019,10 @@ window.LinalgMemoryUI = (function () {
     document.getElementById("compTeacherPromptInput").value = (comp.modePrompts && comp.modePrompts.teacher) || "";
     document.getElementById("compExpandPromptInput").value = (comp.modePrompts && comp.modePrompts.expand) || "";
 
-    const hist = Number(ctxOpts.historyLimit) || 24;
-    document.getElementById("compHistRange").value = String(hist);
-    document.getElementById("compHistVal").textContent = String(hist);
+    const hist = ctxOpts.historyLimit != null ? Number(ctxOpts.historyLimit) : 60;
+    const histSliderVal = (hist <= 0 || hist >= 120) ? 120 : Math.max(20, Math.min(120, hist));
+    document.getElementById("compHistRange").value = String(histSliderVal);
+    document.getElementById("compHistVal").textContent = histSliderVal >= 120 ? "不限（全部对话）" : `${histSliderVal} 条`;
     document.getElementById("compMaxTokTeacher").value = String(ctxOpts.maxTokensTeacher != null ? ctxOpts.maxTokensTeacher : 0);
     document.getElementById("compMaxTokExpand").value = String(ctxOpts.maxTokensExpand != null ? ctxOpts.maxTokensExpand : 0);
     document.getElementById("compInjAns").checked = ctxOpts.injectAnswerRef !== false;
@@ -28917,7 +29072,7 @@ window.LinalgMemoryUI = (function () {
         expand: (document.getElementById("compExpandPromptInput").value || "").trim()
       },
       contextOptions: {
-        historyLimit: Number(document.getElementById("compHistRange").value) || 24,
+        historyLimit: Number(document.getElementById("compHistRange").value) || 60,
         maxTokensTeacher: Number(document.getElementById("compMaxTokTeacher").value || 0),
         maxTokensExpand: Number(document.getElementById("compMaxTokExpand").value || 0),
         injectAnswerRef: document.getElementById("compInjAns").checked,
@@ -28959,9 +29114,10 @@ window.LinalgMemoryUI = (function () {
       }
       if (src.contextOptions && typeof src.contextOptions === "object") {
         const co = src.contextOptions;
-        if (co.historyLimit) {
-          document.getElementById("compHistRange").value = String(co.historyLimit);
-          document.getElementById("compHistVal").textContent = String(co.historyLimit);
+        if (co.historyLimit != null) {
+          const v = (Number(co.historyLimit) <= 0 || Number(co.historyLimit) >= 120) ? 120 : Number(co.historyLimit);
+          document.getElementById("compHistRange").value = String(v);
+          document.getElementById("compHistVal").textContent = v >= 120 ? "不限（全部对话）" : `${v} 条`;
         }
         if (co.maxTokensTeacher) document.getElementById("compMaxTokTeacher").value = String(co.maxTokensTeacher);
         if (co.maxTokensExpand) document.getElementById("compMaxTokExpand").value = String(co.maxTokensExpand);
@@ -29157,6 +29313,22 @@ window.LinalgMemoryUI = (function () {
         if (window.DuoSound) window.DuoSound.click();
         openCompanionModal({ viewKind: tutorViewKind, mode: tutorMode, openPreview: true });
       });
+      const toggleQBtn = document.getElementById("tutorToggleQuestionBtn");
+      if (toggleQBtn) {
+        toggleQBtn.addEventListener("click", () => {
+          if (window.DuoSound) window.DuoSound.click();
+          tutorShowQuestion = !tutorShowQuestion;
+          renderTutorModal();
+        });
+      }
+      const collapseQBtn = document.getElementById("tutorQuestionCollapseBtn");
+      if (collapseQBtn) {
+        collapseQBtn.addEventListener("click", () => {
+          if (window.DuoSound) window.DuoSound.click();
+          tutorShowQuestion = false;
+          renderTutorModal();
+        });
+      }
       document.getElementById("tutorFullscreenBtn").addEventListener("click", () => {
         if (window.DuoSound) window.DuoSound.click();
         tutorFullscreen = !tutorFullscreen;
@@ -29318,7 +29490,8 @@ window.LinalgMemoryUI = (function () {
       const histRange = document.getElementById("compHistRange");
       if (histRange) {
         histRange.addEventListener("input", () => {
-          document.getElementById("compHistVal").textContent = histRange.value;
+          const v = Number(histRange.value);
+          document.getElementById("compHistVal").textContent = v >= 120 ? "不限（全部对话）" : `${v} 条`;
         });
       }
 

@@ -428,7 +428,7 @@ window.LinalgAITutor = (function () {
       }
       if (ctxOpts.injectAnswerRef !== false) {
         if (ctx.answerSummary) parts.push(`参考答案：${clean(ctx.answerSummary)}`);
-        if (ctx.explanation) parts.push(`参考解析：${clean(ctx.explanation).slice(0, 320)}`);
+        if (ctx.explanation) parts.push(`参考解析：${clean(ctx.explanation).slice(0, 1200)}`);
       }
       const kpNames = (ctx.kpIds || []).map(k => (TAGS ? TAGS.getKpName(k) : k)).filter(Boolean);
       const patNames = (ctx.patternTags || []).map(p => (TAGS && TAGS.getPatternInfo(p) ? TAGS.getPatternInfo(p).name : p)).filter(Boolean);
@@ -440,7 +440,7 @@ window.LinalgAITutor = (function () {
           parts.push(`学生错选：${ctx.userWrongChoice || wc.pickedText}`);
         }
         if (ctx.scratchpad && String(ctx.scratchpad).trim()) {
-          parts.push(`学生草稿：${String(ctx.scratchpad).trim().slice(0, 400)}`);
+          parts.push(`学生草稿：${String(ctx.scratchpad).trim().slice(0, 1200)}`);
         }
       }
     }
@@ -450,7 +450,7 @@ window.LinalgAITutor = (function () {
       const recalled = MEM.recallForQuestion(
         appState,
         { qid: ctx.qid, kpIds: ctx.kpIds, patternTags: ctx.patternTags },
-        { limit: 3 }
+        { limit: 5 }
       ).items;
       if (recalled.length) {
         parts.push("");
@@ -475,7 +475,10 @@ window.LinalgAITutor = (function () {
     const store = MEM ? MEM.ensureStore(appState) : null;
     const ctxOpts = (store && store.companion && store.companion.contextOptions) || {};
     const mode = ["pure", "teacher", "expand"].includes(opts.mode) ? opts.mode : "teacher";
-    const historyLimit = Math.max(8, Math.min(60, Number(ctxOpts.historyLimit) || 24));
+    const rawHist = ctxOpts.historyLimit != null ? Number(ctxOpts.historyLimit) : 60;
+    // 0 或 >= 120 表示不限条数（发送本题全部历史对话）
+    const unlimitedHistory = rawHist <= 0 || rawHist >= 120;
+    const historyLimit = unlimitedHistory ? 0 : Math.max(10, Math.min(120, rawHist));
     const rawMaxTok = (mode === "expand" || mode === "pure")
       ? Number(ctxOpts.maxTokensExpand)
       : Number(ctxOpts.maxTokensTeacher);
@@ -483,9 +486,9 @@ window.LinalgAITutor = (function () {
     const maxTokens = rawMaxTok > 0 ? Math.max(1000, Math.min(65536, rawMaxTok)) : 0;
 
     const sys = buildTutorSystemPrompt(appState, ctx, opts);
-    const trimmedHistory = (historyMessages || [])
-      .filter(m => m && (m.role === "user" || m.role === "assistant") && m.content)
-      .slice(-historyLimit)
+    const validHistory = (historyMessages || [])
+      .filter(m => m && (m.role === "user" || m.role === "assistant") && m.content);
+    const trimmedHistory = (unlimitedHistory ? validHistory : validHistory.slice(-historyLimit))
       .map(m => ({ role: m.role, content: m.content }));
 
     const apiMessages = sys ? [{ role: "system", content: sys }, ...trimmedHistory] : trimmedHistory;
@@ -542,8 +545,8 @@ window.LinalgAITutor = (function () {
     const patList = (ctx.patternTags || []).map(p => `${p}(${TAGS && TAGS.getPatternInfo(p) ? TAGS.getPatternInfo(p).name : p})`).join(", ");
 
     const transcript = (historyMessages || [])
-      .slice(-10)
-      .map(m => `${m.role === "user" ? "学生" : "AI"}：${String(m.content || "").slice(0, 600)}`)
+      .slice(-20)
+      .map(m => `${m.role === "user" ? "学生" : "AI"}：${String(m.content || "").slice(0, 1200)}`)
       .join("\n\n");
 
     const prompt = [

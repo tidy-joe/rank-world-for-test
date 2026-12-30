@@ -1300,39 +1300,46 @@
           </div>
         </div>
         <div class="tutor-win-controls">
+          <button type="button" class="tutor-expand-btn active" id="tutorToggleQuestionBtn" title="显示或隐藏左侧原题对照区">📄 对照原题</button>
           <button type="button" class="tutor-expand-btn" id="tutorFullscreenBtn" title="切换全屏沉浸阅读">⛶ 全屏</button>
           <button class="close-x" id="tutorCloseBtn" title="关闭 (Esc)">✕</button>
         </div>
       </div>
 
-      <details class="tutor-prompt-details" id="tutorPromptDetails" open>
-        <summary>📄 当前题目（点击可折叠腾出更多阅读空间）</summary>
-        <div class="tutor-prompt-preview" id="tutorPromptPreview"></div>
-      </details>
-
       <div class="tutor-recall-strip hidden" id="tutorRecallStrip"></div>
 
-      <!-- 纯净宽屏 AI 对话与记忆区 -->
-      <div id="tutorChatPane" class="tutor-pane">
-        <div class="tutor-messages" id="tutorMessagesList"></div>
-
-        <div class="tutor-quick-prompts" id="tutorQuickPrompts"></div>
-
-        <div class="tutor-input-row">
-          <textarea id="tutorInputBox" class="tutor-input" rows="2" placeholder="输入你的卡点、追问或想拓展的知识点（Enter 发送，Shift+Enter 换行）…"></textarea>
-          <button type="button" class="btn-duo btn-blue btn-sm" id="tutorSendBtn">发送 ↵</button>
-        </div>
-
-        <div class="tutor-saved-mem-bar hidden" id="tutorSavedMemBar"></div>
-
-        <div class="tutor-bottom-bar">
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="btn-duo btn-green btn-sm" id="tutorExtractBtn" title="调用你的 AI 从上方对话自动提炼结构化避坑/顿悟 Memory">🧠 从对话提炼存入 Memory</button>
-            <span class="tutor-ctx-hint" id="tutorCtxHint">上下文：近 24 条 · 最大输出 2048</span>
+      <!-- 左右分栏（桌面：左原题对照 · 右 AI 对话；窄屏自动上下分栏） -->
+      <div class="tutor-workspace" id="tutorWorkspace">
+        <aside class="tutor-question-pane" id="tutorQuestionPane" aria-label="原题对照区">
+          <div class="tutor-question-head">
+            <span>📄 原题对照</span>
+            <button type="button" class="tutor-q-hide-btn" id="tutorQuestionCollapseBtn" title="暂时收起原题区">收起</button>
           </div>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-            <button type="button" class="btn-duo btn-ghost btn-sm" id="tutorInspectPromptBtn" title="查看本次实际发给 AI 的完整 System Prompt">🔍 看系统提示词</button>
-            <button type="button" class="btn-duo btn-ghost btn-sm" id="tutorClearChatBtn">🗑 清空本题对话</button>
+          <div class="tutor-prompt-preview" id="tutorPromptPreview"></div>
+        </aside>
+
+        <!-- 纯净宽屏 AI 对话与记忆区 -->
+        <div id="tutorChatPane" class="tutor-pane">
+          <div class="tutor-messages" id="tutorMessagesList"></div>
+
+          <div class="tutor-quick-prompts" id="tutorQuickPrompts"></div>
+
+          <div class="tutor-input-row">
+            <textarea id="tutorInputBox" class="tutor-input" rows="2" placeholder="输入你的卡点、追问或想拓展的知识点（Enter 发送，Shift+Enter 换行）…"></textarea>
+            <button type="button" class="btn-duo btn-blue btn-sm" id="tutorSendBtn">发送 ↵</button>
+          </div>
+
+          <div class="tutor-saved-mem-bar hidden" id="tutorSavedMemBar"></div>
+
+          <div class="tutor-bottom-bar">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn-duo btn-green btn-sm" id="tutorExtractBtn" title="调用你的 AI 从上方对话自动提炼结构化避坑/顿悟 Memory">🧠 从对话提炼存入 Memory</button>
+              <span class="tutor-ctx-hint" id="tutorCtxHint">上下文：近 60 条 · 最大输出 不限（模型默认）</span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="btn-duo btn-ghost btn-sm" id="tutorInspectPromptBtn" title="查看本次实际发给 AI 的完整 System Prompt">🔍 看系统提示词</button>
+              <button type="button" class="btn-duo btn-ghost btn-sm" id="tutorClearChatBtn">🗑 清空本题对话</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1477,8 +1484,8 @@
           <div class="comp-section-title">4. 上下文窗口与环境信息注入控制（告别黑盒灌注）</div>
           <div class="ai-form-grid-3">
             <div>
-              <label class="ai-field-label">对话记忆条数：<strong id="compHistVal">24</strong> 条</label>
-              <input type="range" id="compHistRange" min="10" max="40" step="2" value="24" style="width:100%;" />
+              <label class="ai-field-label">对话记忆条数：<strong id="compHistVal">60 条</strong></label>
+              <input type="range" id="compHistRange" min="20" max="120" step="10" value="60" style="width:100%;" />
             </div>
             <div>
               <label class="ai-field-label">教师模式最大输出</label>
