@@ -6,10 +6,11 @@
   <title>矩阵之下 · Under the Matrix — 线性代数关卡天梯</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%234D6BFE'/><text x='32' y='44' text-anchor='middle' font-size='34'>🐳</text></svg>" />
   <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/theme-calm.css" />
 </head>
-<body>
+<body class="theme-calm">
   <!-- 主应用 3 栏布局 -->
-  <div class="app-shell">
+  <div class="app-shell" id="linalgShell">
     <!-- 左侧导航栏（仿多邻国经典侧栏） -->
     <aside class="sidebar-left">
       <div class="brand" id="brandLogo" title="矩阵之下">
@@ -50,10 +51,10 @@
           <span class="nav-label-m">错题</span>
           <span class="nav-badge danger hidden" id="navMistakesCount">0</span>
         </button>
-        <button class="nav-item" data-view="notes" title="每道题的个人笔记都会贴在这面墙上；错题本里也能同步看到">
-          <span class="nav-icon">📒</span>
-          <span class="nav-label">笔记墙</span>
-          <span class="nav-label-m">笔记</span>
+        <button class="nav-item" data-view="notes" title="AI 对话记录、长期认知 Memory、个人学习画像与一键导出 MEMORY.md">
+          <span class="nav-icon">🧠</span>
+          <span class="nav-label">AI 记忆库</span>
+          <span class="nav-label-m">记忆</span>
           <span class="nav-badge" id="navNotesCount">0</span>
         </button>
         <button class="nav-item" data-view="vizlab">
@@ -65,6 +66,15 @@
       </nav>
 
       <div class="sidebar-footer">
+        <!-- 学科切换：进入《大邮数学集》数学分析 · 分析之下 -->
+        <button class="subject-switch-btn" id="linalgSwitchToMathan" title="切换到《大邮数学集》数学分析 · 分析之下">
+          <span class="subject-switch-ico">∫</span>
+          <span class="subject-switch-txt">
+            <strong>切换至 · 分析之下</strong>
+            <small>大邮数学集 · 数学分析</small>
+          </span>
+        </button>
+
         <!-- 问卷入口①：左侧栏（桌面端）点击打开问卷弹窗（二维码 / 复制链接 / 直达填写） -->
         <button class="survey-side-btn" id="openSurveySideBtn" title="《矩阵之下》整卷练习使用体验及游戏化学习想法调研 · 腾讯问卷已发布 · 约 2 分钟">
           <span class="survey-side-ico">📝</span>
@@ -80,13 +90,25 @@
           <span class="toggle-text">自由跳关模式</span>
         </label>
 
+        <!-- AI 伴学 BYOK 接口 & 伴侣提示词快捷入口 -->
+        <button class="ai-side-cfg-btn" id="openAiConfigSideBtn" title="配置你自己的 AI API Key（智谱免费 / DeepSeek / 硅基流动 / 本地 Ollama）">
+          <span class="ai-status-dot"></span>
+          <span class="ai-status-text">配置我的 AI Key</span>
+          <span class="ai-side-gear">⚙️</span>
+        </button>
+        <button class="ai-side-comp-btn" id="openAiCompanionSideBtn" title="自定义 AI 学习伴侣人设、自我背景、三视图提示词与上下文长度">
+          <span>🎭</span>
+          <span>定制 AI 伴侣与提示词</span>
+        </button>
+
         <div class="footer-actions">
+          <button class="icon-chip" id="themeToggleBtn" title="切换界面视觉风格：静雅学术 / 经典彩色">🎨 静雅风</button>
           <button class="icon-chip" id="soundToggleBtn" title="开关音效">🔊 音效开</button>
-          <button class="icon-chip" id="replayIntroBtn" title="重新打开新手引导">🐳 引导</button>
         </div>
         <div class="footer-actions">
-          <button class="icon-chip" id="exportStateBtn" title="导出本地进度与错题存档（JSON）">💾 导出存档</button>
-          <button class="icon-chip" id="importStateBtn" title="导入 JSON 存档恢复进度">📂 导入存档</button>
+          <button class="icon-chip" id="replayIntroBtn" title="重新打开新手引导">🐳 引导</button>
+          <button class="icon-chip" id="exportStateBtn" title="导出本地进度与错题存档（JSON）">💾 导出</button>
+          <button class="icon-chip" id="importStateBtn" title="导入 JSON 存档恢复进度">📂 导入</button>
           <input type="file" id="importStateFile" accept=".json,application/json" class="hidden" />
         </div>
       </div>
@@ -98,9 +120,12 @@
       <div class="mobile-topbar">
         <span class="mobile-title">🐳 矩阵之下</span>
         <div class="mobile-stats">
-          <span id="mobKp">🧩 0/49</span>
+          <span id="mobKp">🧩 0/64</span>
           <span id="mobTypes">🎯 0/9</span>
           <span id="mobExams">📝 0/26</span>
+          <button class="mob-tool-btn" id="linalgMobThemeBtn" title="切换界面风格：静雅风 / 经典风">🎨</button>
+          <button class="mob-tool-btn" id="linalgMobAiBtn" title="配置我的 AI Key">🔑</button>
+          <button class="subject-mob-switch" id="linalgMobSwitchBtn" title="切换到分析之下">⇄ 数分</button>
         </div>
       </div>
 
@@ -317,12 +342,12 @@
         </div>
       </section>
 
-      <!-- 视图 3：错题强化 -->
+      <!-- 视图 3：错题强化（支持按试卷/关卡、知识点、大题/小题、时间多维度分类与分组） -->
       <section class="view-section" id="view-mistakes">
         <div class="page-head">
           <div>
             <h1>🎯 错题强化本</h1>
-            <p>自动收录天梯错题与整卷判错选择题，也支持收录你主动标记的大题错题；支持一键导出 Markdown、可打印 PDF 网页、纯文本与 JSON 备份！</p>
+            <p>自动收录天梯错题与整卷判错选择题，也支持收录你主动标记的大题错题；支持按试卷、知识点、大题/小题、时间多维度分类筛选与分组复习！</p>
           </div>
           <div class="mistake-head-actions">
             <button class="btn-duo btn-blue" id="openMistakeExportBtn" title="导出错题本为 Markdown / 可打印 HTML(PDF) / TXT / JSON 或复制问 AI">📤 导出错题本</button>
@@ -334,31 +359,77 @@
           <button class="exam-tab" data-m-cat="ladder">🗺️ 天梯错题</button>
           <button class="exam-tab" data-m-cat="exam">📝 大邮整卷错题</button>
         </div>
+
+        <!-- 多维度错题分类筛选与分组工具栏 -->
+        <div class="mistake-filter-panel" id="mistakeFilterPanel">
+          <div class="mistake-filter-row-top">
+            <input type="search" id="mistakeSearchInput" class="codex-search-input" placeholder="🔍 搜索错题题干、试卷名、知识点或套路（如 伴随 / #98 / 施密特）..." />
+            <div class="mistake-group-switch" id="mistakeGroupSwitch" title="切换错题列表的分组展示方式">
+              <span class="mistake-group-label">分组：</span>
+              <button type="button" class="m-grp-btn active" data-m-group="time">🕒 按时间</button>
+              <button type="button" class="m-grp-btn" data-m-group="paper">📄 按试卷/关卡</button>
+              <button type="button" class="m-grp-btn" data-m-group="kp">🧩 按知识点</button>
+              <button type="button" class="m-grp-btn" data-m-group="size">📐 按大题/小题</button>
+            </div>
+          </div>
+          <div class="mistake-filter-selects">
+            <select id="mistakeFilterPaper" class="duo-select-sm" title="按试卷或天梯章节筛选">
+              <option value="all">📄 全部试卷 / 关卡</option>
+            </select>
+            <select id="mistakeFilterKp" class="duo-select-sm" title="按知识板块或细分考点筛选">
+              <option value="all">🧩 全部知识点</option>
+            </select>
+            <select id="mistakeFilterSize" class="duo-select-sm" title="按大题/小题与具体题型筛选">
+              <option value="all">📐 全部大题 / 小题</option>
+              <option value="small">🔹 仅看小题（选择 / 判断 / 填空 / 配对）</option>
+              <option value="big">🔸 仅看大题（计算解答 / 证明 / 矩阵填表）</option>
+              <option value="type:choice">🔘 选择题（天梯 + 整卷）</option>
+              <option value="type:truefalse">⚖️ 判断题</option>
+              <option value="type:fill">✏️ 填空题（含数值填空）</option>
+              <option value="type:calc">📐 计算解答大题</option>
+              <option value="type:proof">📜 证明大题</option>
+              <option value="type:matrix_fill">🧊 矩阵填表</option>
+              <option value="type:pair_match">🔗 概念配对</option>
+            </select>
+            <select id="mistakeFilterTime" class="duo-select-sm" title="按收录时间筛选">
+              <option value="all">🕒 全部时间</option>
+              <option value="today">今天收录</option>
+              <option value="7d">近 7 天</option>
+              <option value="30d">近 30 天</option>
+              <option value="older">30 天前 / 较早收录</option>
+            </select>
+          </div>
+          <div class="mistake-filter-summary" id="mistakeFilterSummary">
+            <span id="mistakeFilterCountText">共 0 道错题</span>
+            <button type="button" class="btn-duo btn-ghost btn-xs hidden" id="mistakeResetFilterBtn">↺ 重置筛选</button>
+          </div>
+        </div>
+
         <div class="mistakes-list" id="mistakesList"></div>
       </section>
 
-      <!-- 视图：我的笔记墙（每道题的个人笔记汇总） -->
+      <!-- 视图：AI 记忆与学习画像中枢（L1 对话档案 + L2 长期 Memory + 自动画像 + MEMORY.md） -->
       <section class="view-section" id="view-notes">
         <div class="page-head">
           <div>
-            <h1>📒 我的笔记墙</h1>
-            <p>每道题都可以写个人笔记：易错点、关键变形、卡壳原因和自己的口诀都会贴到这面墙上；错题本里的每道错题也会同步显示对应笔记。</p>
+            <h1>🧠 AI 记忆与学习画像</h1>
+            <p>告别低效手写笔记：自动汇聚错题画像 + 与大肥鱼对话自动沉淀长期 Memory，做同类题防剧透提醒，随时一键让 AI 代劳画画像复盘。</p>
           </div>
           <div class="notes-head-actions">
-            <button class="btn-duo btn-outline" id="notesGoMistakesBtn">🎯 去错题本复习</button>
+            <button class="btn-duo btn-outline btn-sm" id="memHubCompanionBtn">🎭 定制 AI 伴侣</button>
+            <button class="btn-duo btn-outline btn-sm" id="memHubConfigBtn"><span class="ai-status-dot"></span> ⚙️ 配置 AI Key</button>
+            <button class="btn-duo btn-blue btn-sm" id="memHubGenProfileBtn">✨ 生成学习画像</button>
+            <button class="btn-duo btn-outline btn-sm" id="notesGoMistakesBtn">🎯 去错题本</button>
           </div>
         </div>
-        <div class="notes-stats-bar" id="notesStatsBar"></div>
-        <div class="notes-toolbar">
-          <input type="search" id="notesSearchInput" class="codex-search-input" placeholder="🔍 搜索笔记内容、题目或来源（如 秩 / 特征值 / 1-1 / 整卷）..." />
-          <div class="exam-filter-tabs" id="notesFilterTabs">
-            <button class="exam-tab active" data-note-cat="all">全部笔记 (0)</button>
-            <button class="exam-tab" data-note-cat="ladder">🗺️ 天梯 (0)</button>
-            <button class="exam-tab" data-note-cat="exam">📝 整卷 (0)</button>
-            <button class="exam-tab" data-note-cat="mistake">🎯 错题笔记 (0)</button>
-          </div>
+        <div class="notes-stats-bar" id="memoryHubStatsBar"></div>
+        <div class="exam-filter-tabs" id="memoryHubTabs">
+          <button class="exam-tab active" data-hub-tab="memories">🧠 认知记忆 (0)</button>
+          <button class="exam-tab" data-hub-tab="threads">💬 AI 答疑档案 (0)</button>
+          <button class="exam-tab" data-hub-tab="profile">🩺 学习画像 & 复盘</button>
+          <button class="exam-tab" data-hub-tab="packet">⚡ 喂给 AI (MEMORY.md)</button>
         </div>
-        <div class="notes-wall" id="notesWall"></div>
+        <div id="memoryHubBody"></div>
       </section>
 
       <!-- 视图 4：可视化插件实验室（融合项目全部 37 个玩法 Demo + Rank World 主线沙盒） -->
@@ -462,6 +533,357 @@
     </aside>
   </div>
 
+  <!-- ====================================================================== -->
+  <!-- 《大邮数学集》数学分析 · 分析之下（独立界面壳：与线代数据结构/存档完全隔离） -->
+  <!-- ====================================================================== -->
+  <div class="app-shell mathan-shell hidden" id="mathanShell">
+    <aside class="sidebar-left">
+      <div class="brand ma-brand" id="maBrandLogo" title="分析之下 · Under the Analysis">
+        <div class="brand-mascot" id="maBrandMascot"></div>
+        <div class="brand-text">
+          <span class="brand-name ma-brand-name">分析之下</span>
+          <span class="brand-sub">Under the Analysis</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="maMainNav">
+        <button class="ma-nav-item active" data-ma-view="ladder" title="学习天梯：10 章 40 关 + 6 个备考专项">
+          <span class="nav-icon">🗺️</span>
+          <span class="nav-label">学习天梯</span>
+          <span class="nav-label-m">天梯</span>
+        </button>
+        <button class="ma-nav-item" data-ma-view="codex" title="收集成就墙：46 个细分考点 + 7 项里程碑成就">
+          <span class="nav-icon">🏆</span>
+          <span class="nav-label">收集成就墙</span>
+          <span class="nav-label-m">成就</span>
+          <span class="nav-badge" id="maNavCodexCount">0/46</span>
+        </button>
+        <button class="ma-nav-item" data-ma-view="bank" title="题库总览：184 道题按章节速查">
+          <span class="nav-icon">📚</span>
+          <span class="nav-label">题库总览</span>
+          <span class="nav-label-m">题库</span>
+          <span class="nav-badge" id="maNavTotalQ">184</span>
+        </button>
+        <button class="ma-nav-item" data-ma-view="mistakes" title="错题强化：自动收录天梯错题">
+          <span class="nav-icon">🎯</span>
+          <span class="nav-label">错题强化</span>
+          <span class="nav-label-m">错题</span>
+          <span class="nav-badge danger hidden" id="maNavMistakesCount">0</span>
+        </button>
+        <button class="ma-nav-item" data-ma-view="notes" title="AI 对话记录、长期认知 Memory、个人学习画像与一键导出 MEMORY.md">
+          <span class="nav-icon">🧠</span>
+          <span class="nav-label">AI 记忆库</span>
+          <span class="nav-label-m">记忆</span>
+          <span class="nav-badge" id="maNavNotesCount">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="subject-switch-btn ma-subject-switch" id="mathanSwitchToLinalg" title="切换回《大邮数学集》线性代数 · 矩阵之下">
+          <span class="subject-switch-ico">▦</span>
+          <span class="subject-switch-txt">
+            <strong>切换至 · 矩阵之下</strong>
+            <small>大邮数学集 · 线性代数</small>
+          </span>
+        </button>
+
+        <label class="mode-toggle" title="开启后可自由跳转任意章节和关卡进行练习或预览">
+          <input type="checkbox" id="maFreeExploreToggle" />
+          <span class="toggle-slider"></span>
+          <span class="toggle-text">自由跳关模式</span>
+        </label>
+
+        <!-- AI 伴学 BYOK 接口 & 伴侣提示词快捷入口（与线代共用本机 Key） -->
+        <button class="ai-side-cfg-btn" id="maOpenAiConfigSideBtn" title="配置你自己的 AI API Key（与线性代数通用同一个本机 Key）">
+          <span class="ai-status-dot"></span>
+          <span class="ai-status-text">配置我的 AI Key</span>
+          <span class="ai-side-gear">⚙️</span>
+        </button>
+        <button class="ai-side-comp-btn" id="maOpenAiCompanionSideBtn" title="自定义数学分析 AI 学习伴侣人设、自我背景、三视图提示词与上下文长度">
+          <span>🎭</span>
+          <span>定制 AI 伴侣与提示词</span>
+        </button>
+
+        <div class="footer-actions">
+          <button class="icon-chip" id="maThemeToggleBtn" title="切换界面视觉风格：静雅学术 / 经典彩色">🎨 静雅风</button>
+          <button class="icon-chip" id="maSoundToggleBtn" title="开关音效">🔊 音效开</button>
+        </div>
+        <div class="footer-actions">
+          <button class="icon-chip" id="maReplayIntroBtn" title="重新打开新手引导">🐳 引导</button>
+          <button class="icon-chip" id="maExportStateBtn" title="导出分析之下本地进度与错题存档（JSON）">💾 导出</button>
+          <button class="icon-chip" id="maImportStateBtn" title="导入 JSON 存档恢复进度">📂 导入</button>
+          <input type="file" id="maImportStateFile" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-stage">
+      <div class="mobile-topbar">
+        <span class="mobile-title">🐳 分析之下</span>
+        <div class="mobile-stats">
+          <span id="maMobKp">🧩 0/46</span>
+          <span id="maMobTypes">🎯 0/5</span>
+          <button class="mob-tool-btn" id="mathanMobThemeBtn" title="切换界面风格：静雅风 / 经典风">🎨</button>
+          <button class="mob-tool-btn" id="mathanMobAiBtn" title="配置我的 AI Key">🔑</button>
+          <button class="subject-mob-switch" id="mathanMobSwitchBtn" title="切换到矩阵之下">⇄ 线代</button>
+        </div>
+      </div>
+
+      <!-- 视图 1：学习天梯 -->
+      <section class="ma-view active" id="ma-view-ladder">
+        <div class="path-switcher-wrap">
+          <div class="track-group">
+            <div class="path-switcher-head">
+              <span class="path-switcher-label">🛠️ 工程计算与理论深化轨道（3 条路线 · 标准全集 / 计算速通 / 证明理论）</span>
+            </div>
+            <div class="path-switcher ma-path-switcher" id="maPathSwitcherEng"></div>
+          </div>
+
+          <div class="track-group exam-track-group">
+            <div class="path-switcher-head">
+              <span class="path-switcher-label" style="color:#be123c;">🎓 备考专用轨道（与工程分流 · 6 个期末高频专项 + 12 关冲刺组合）</span>
+            </div>
+            <div class="exam-track-row">
+              <div class="exam-track-card-slot" id="maPathSwitcherExam"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ladder-header-card">
+          <div class="ladder-header-left">
+            <span class="roadmap-pill" id="maActivePathSource">标准全集路线：1→2→…→10 共 40 关</span>
+            <h1 id="maActivePathTitle">📘 标准全集路线</h1>
+            <p class="ladder-sub" id="maActivePathDesc">10 大知识章节 · 40 个题型关卡 · 184 道精选题目</p>
+          </div>
+          <div class="ladder-progress-box">
+            <div class="progress-label-row">
+              <span>本路径进度</span>
+              <strong id="maOverallProgressText">0 / 40 关</strong>
+            </div>
+            <div class="duo-bar">
+              <div class="duo-bar-fill" id="maOverallProgressFill" style="width: 0%"></div>
+            </div>
+            <button class="btn-duo btn-green btn-sm" id="maJumpNextBtn">继续下一关 ▶</button>
+          </div>
+        </div>
+
+        <div class="ladder-container" id="maLadderContainer"></div>
+      </section>
+
+      <!-- 视图 2：收集成就墙 -->
+      <section class="ma-view" id="ma-view-codex">
+        <div class="codex-hero-card">
+          <div class="codex-hero-left">
+            <span class="roadmap-pill ma-roadmap-pill">《大邮数学集》数学分析 · 分析之下</span>
+            <h1>🏆 分析之下 · 收集成就墙</h1>
+            <p class="ladder-sub">覆盖极限、微分、积分、级数与多元分析共 10 大章节 46 个题型级细分考点，含 6 个期末备考专项；每攻克一题都会点亮对应考点，见证你的数分版图逐渐被点亮！</p>
+          </div>
+          <div class="codex-hero-stats">
+            <div class="exam-stat-mini">
+              <span>细化考点覆盖</span>
+              <strong id="maCodexLitText">0 / 46</strong>
+            </div>
+            <div class="exam-stat-mini">
+              <span>大邮数分考纲</span>
+              <strong id="maCodexBookText">0 / 23</strong>
+            </div>
+            <div class="exam-stat-mini">
+              <span>里程碑成就</span>
+              <strong id="maCodexAchText">0 / 7</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="codex-section-head">
+          <h2>🎖️ 覆盖里程碑成就</h2>
+          <span class="codex-section-sub" id="maCodexAchCountText">已达成 0 / 7</span>
+        </div>
+        <div class="codex-ach-grid" id="maCodexAchGrid"></div>
+
+        <div class="codex-section-head">
+          <h2>🎯 天梯互动 5 大题型覆盖</h2>
+        </div>
+        <div class="codex-types-bar" id="maCodexTypesBar"></div>
+
+        <div class="codex-section-head" style="margin-top:6px;">
+          <h2 id="maCodexWallHeading">🧩 46 个题型级细分知识点收集墙（10 大板块）</h2>
+          <input type="search" id="maCodexSearchInput" class="codex-search-input" placeholder="🔍 搜索考点、公式、避坑或考纲标签（如 泰勒 / 中值 / 格林）..." />
+        </div>
+        <div class="exam-filter-tabs" id="maCodexFilterTabs">
+          <button class="exam-tab active" data-ma-codex-cat="all" id="maCodexTabAll">全部细分考点 (46)</button>
+          <button class="exam-tab" data-ma-codex-cat="unlit" id="maCodexTabUnlit">💡 仅看未点亮</button>
+          <button class="exam-tab" data-ma-codex-cat="lit" id="maCodexTabLit">✨ 仅看已点亮</button>
+          <button class="exam-tab" data-ma-codex-cat="sprint" id="maCodexTabSprint">🎓 备考快车道专项</button>
+        </div>
+        <div class="codex-groups" id="maCodexGroups"></div>
+      </section>
+
+      <!-- 视图 3：题库总览 -->
+      <section class="ma-view" id="ma-view-bank">
+        <div class="page-head">
+          <div>
+            <h1>📚 题库总览与章节速查</h1>
+            <p>已备齐 10 章 40 关 + 备考快车道 6 个专属专项共 184 道题，按章节与题型自由筛选，涵盖单选、判断、计算填空、表格填表与概念配对</p>
+          </div>
+          <div class="bank-filters">
+            <select id="maBankChapterSelect" class="duo-select"></select>
+            <select id="maBankTypeSelect" class="duo-select">
+              <option value="all">全部题型</option>
+              <option value="choice">选择题</option>
+              <option value="truefalse">判断题</option>
+              <option value="numeric">计算填空</option>
+              <option value="matrix_fill">表格/矩阵填表</option>
+              <option value="pair_match">概念配对</option>
+            </select>
+          </div>
+        </div>
+        <div class="bank-list" id="maBankList"></div>
+      </section>
+
+      <!-- 视图 4：错题强化（支持按章节/专项、知识点、大题/小题、时间多维度分类与分组） -->
+      <section class="ma-view" id="ma-view-mistakes">
+        <div class="page-head">
+          <div>
+            <h1>🎯 错题强化本</h1>
+            <p>自动收录天梯与备考专项错题；支持按章节/专项、知识点、大题/小题与时间多维度分类筛选与分组，并可一键问大肥鱼沉淀 Memory！</p>
+          </div>
+          <div class="mistake-head-actions">
+            <button class="btn-duo btn-red" id="maStartMistakeQuizBtn">开始错题特训</button>
+          </div>
+        </div>
+        <div class="exam-filter-tabs" id="maMistakeFilterTabs">
+          <button class="exam-tab active" data-ma-m-cat="all">全部错题</button>
+          <button class="exam-tab" data-ma-m-cat="standard">🗺️ 10 章正课错题</button>
+          <button class="exam-tab" data-ma-m-cat="sprint">🎓 备考快车道错题</button>
+        </div>
+
+        <!-- 多维度错题分类筛选与分组工具栏 -->
+        <div class="mistake-filter-panel" id="maMistakeFilterPanel">
+          <div class="mistake-filter-row-top">
+            <input type="search" id="maMistakeSearchInput" class="codex-search-input" placeholder="🔍 搜索错题题干、章节、知识点或套路（如 泰勒 / 中值 / 格林 / 级数）..." />
+            <div class="mistake-group-switch" id="maMistakeGroupSwitch" title="切换错题列表的分组展示方式">
+              <span class="mistake-group-label">分组：</span>
+              <button type="button" class="m-grp-btn active" data-ma-m-group="time">🕒 按时间</button>
+              <button type="button" class="m-grp-btn" data-ma-m-group="chapter">📄 按章节/专项</button>
+              <button type="button" class="m-grp-btn" data-ma-m-group="kp">🧩 按知识点</button>
+              <button type="button" class="m-grp-btn" data-ma-m-group="size">📐 按大题/小题</button>
+            </div>
+          </div>
+          <div class="mistake-filter-selects">
+            <select id="maMistakeFilterChapter" class="duo-select-sm" title="按章节或备考专项筛选">
+              <option value="all">📄 全部章节 / 专项</option>
+            </select>
+            <select id="maMistakeFilterKp" class="duo-select-sm" title="按知识板块或细分考点筛选">
+              <option value="all">🧩 全部知识点</option>
+            </select>
+            <select id="maMistakeFilterSize" class="duo-select-sm" title="按大题/小题与具体题型筛选">
+              <option value="all">📐 全部大题 / 小题</option>
+              <option value="small">🔹 仅看小题（选择 / 判断 / 填空 / 配对）</option>
+              <option value="big">🔸 仅看大题（表格 / 综合填表）</option>
+              <option value="type:choice">🔘 选择题</option>
+              <option value="type:truefalse">⚖️ 判断题</option>
+              <option value="type:fill">🔢 计算填空</option>
+              <option value="type:matrix_fill">🧊 表格 / 矩阵填表</option>
+              <option value="type:pair_match">🔗 概念配对</option>
+            </select>
+            <select id="maMistakeFilterTime" class="duo-select-sm" title="按收录时间筛选">
+              <option value="all">🕒 全部时间</option>
+              <option value="today">今天收录</option>
+              <option value="7d">近 7 天</option>
+              <option value="30d">近 30 天</option>
+              <option value="older">30 天前 / 较早收录</option>
+            </select>
+          </div>
+          <div class="mistake-filter-summary" id="maMistakeFilterSummary">
+            <span id="maMistakeFilterCountText">共 0 道错题</span>
+            <button type="button" class="btn-duo btn-ghost btn-xs hidden" id="maMistakeResetFilterBtn">↺ 重置筛选</button>
+          </div>
+        </div>
+
+        <div class="mistakes-list" id="maMistakesList"></div>
+      </section>
+
+      <!-- 视图 5：AI 记忆与学习画像中枢（与矩阵之下全面同步，存档独立、Key 共用） -->
+      <section class="ma-view" id="ma-view-notes">
+        <div class="page-head">
+          <div>
+            <h1>🧠 AI 记忆与学习画像</h1>
+            <p>告别手写笔记：自动汇聚数分错题画像 + 与大肥鱼对话自动沉淀长期 Memory，遇同考点/同套路题防剧透提醒，一键让 AI 代劳画画像复盘。</p>
+          </div>
+          <div class="notes-head-actions">
+            <button class="btn-duo btn-outline btn-sm" id="maMemHubCompanionBtn">🎭 定制 AI 伴侣</button>
+            <button class="btn-duo btn-outline btn-sm" id="maMemHubConfigBtn"><span class="ai-status-dot"></span> ⚙️ 配置 AI Key</button>
+            <button class="btn-duo btn-blue btn-sm" id="maMemHubGenProfileBtn">✨ 生成学习画像</button>
+            <button class="btn-duo btn-outline btn-sm" id="maNotesGoMistakesBtn">🎯 去错题本</button>
+          </div>
+        </div>
+        <div class="notes-stats-bar" id="maMemoryHubStatsBar"></div>
+        <div class="exam-filter-tabs" id="maMemoryHubTabs">
+          <button class="exam-tab active" data-hub-tab="memories">🧠 认知记忆 (0)</button>
+          <button class="exam-tab" data-hub-tab="threads">💬 AI 答疑档案 (0)</button>
+          <button class="exam-tab" data-hub-tab="profile">🩺 学习画像 & 复盘</button>
+          <button class="exam-tab" data-hub-tab="packet">⚡ 喂给 AI (MEMORY.md)</button>
+        </div>
+        <div id="maMemoryHubBody"></div>
+      </section>
+    </main>
+
+    <aside class="sidebar-right">
+      <div class="stats-bar">
+        <div class="stat-pill xp" title="已点亮细分知识点 / 总计">
+          <span class="stat-icon">🧩</span>
+          <span class="stat-val" id="maStatKpCov">0/46</span>
+        </div>
+        <div class="stat-pill gems" title="已覆盖题型（共 5 种互动题型）">
+          <span class="stat-icon">🎯</span>
+          <span class="stat-val" id="maStatTypeCov">0/5</span>
+        </div>
+        <div class="stat-pill streak" title="单次练习最高连击">
+          <span class="stat-icon">🔥</span>
+          <span class="stat-val" id="maStatStreak">0 连击</span>
+        </div>
+      </div>
+
+      <div class="guide-card" id="maGuideCard">
+        <div class="guide-header">
+          <div class="guide-avatar" id="maGuideAvatar"></div>
+          <div class="guide-meta">
+            <div class="guide-name">大肥鱼 · 数分向导</div>
+            <div class="guide-status" id="maGuideMoodLabel">✨ 随时陪你闯关</div>
+          </div>
+        </div>
+        <div class="guide-bubble" id="maGuideSpeech">
+          嗨呀～欢迎来到「分析之下」！点一下高亮关卡，大肥鱼带你从极限出发一路通关到无穷级数哟～
+        </div>
+        <div class="guide-actions">
+          <button class="btn-duo btn-green btn-sm" id="maGuideStartNextBtn">立刻闯关</button>
+          <button class="btn-duo btn-outline btn-sm" id="maGuideOpenNotesBtn">本关笔记</button>
+          <button class="btn-duo btn-ghost btn-sm" id="maGuideNextTipBtn" title="换一条学习指引">💡</button>
+        </div>
+      </div>
+
+      <div class="side-card">
+        <div class="side-card-head">
+          <h3>🎓 大邮数分考纲覆盖</h3>
+          <span class="side-card-sub" id="maSideBookCovText">0 / 23</span>
+        </div>
+        <div class="duo-bar">
+          <div class="duo-bar-fill" id="maSideBookCovFill" style="width: 0%"></div>
+        </div>
+        <p class="side-hint" id="maSideBookCovHint">刷天梯或备考专项均可点亮对应细分考点，点击下方查看完整收集墙。</p>
+        <button class="btn-duo btn-outline btn-sm btn-block" id="maSideOpenCodexBtn" style="margin-top:10px;">🏆 打开收集成就墙</button>
+      </div>
+
+      <div class="side-card">
+        <div class="side-card-head">
+          <h3>🎯 5 大题型覆盖</h3>
+          <span class="side-card-sub" id="maSideTypesText">0 / 5</span>
+        </div>
+        <div class="side-exam-types" id="maSideTypesList"></div>
+      </div>
+    </aside>
+  </div>
+
   <!-- 关卡预览气泡弹窗（点击天梯节点弹出） -->
   <div class="modal-backdrop hidden" id="levelPreviewModal">
     <div class="duo-modal level-preview-box">
@@ -535,8 +957,8 @@
           <span class="q-tag" id="qTag">向量运算</span>
           <span class="q-counter" id="qCounter">第 1 / 4 题</span>
           <button class="copy-ai-btn" id="lessonStarBtn" title="收藏本题到考前必看（快捷键 S）">☆ 考前必看</button>
-          <button class="copy-ai-btn" id="lessonNoteBtn" title="给这道题写个人笔记（保存在本机，可在笔记墙与错题本查看）">📝 笔记</button>
-          <button class="copy-ai-btn" id="lessonCopyAiBtn" title="复制本题纯文本，直接粘贴问 AI">📋 复制问 AI</button>
+          <button class="copy-ai-btn" id="lessonNoteBtn" title="打开大肥鱼 AI 答疑与记忆抽屉（支持自带 Key 直连对话 + 自动沉淀 Memory）">🐳 问 AI / 记忆</button>
+          <button class="copy-ai-btn" id="lessonCopyAiBtn" title="复制带历史记忆上下文的题目纯文本，直接粘贴问外部 AI">📋 复制问 AI</button>
           <button class="viz-btn" id="qVizBtn" title="展开/收起交互可视化插件（快捷键 V）">🎨 可视化 <span class="kbd-hint">(V)</span></button>
           <button class="hint-btn" id="qHintBtn" title="展开/收起大肥鱼提示（快捷键 H）">💡 问问大肥鱼 <span class="kbd-hint">(H)</span></button>
         </div>
@@ -546,6 +968,9 @@
           <div class="lesson-mascot" id="lessonMascot"></div>
           <div class="lesson-prompt-bubble" id="qPrompt"></div>
         </div>
+
+        <!-- 防剧透轻量版：同类错题 / 同考点 Memory 跳出条（答题时默认折叠，答错或点提示自动展开） -->
+        <div class="memory-recall-slot hidden" id="lessonMemoryRecall"></div>
 
         <!-- 精心编排的大肥鱼提示抽屉（考纲定位 + 破题思路 + 核心公式/避坑） -->
         <div class="hint-drawer hidden" id="qHintDrawer">
@@ -814,7 +1239,7 @@
     </div>
   </div>
 
-  <!-- 题目笔记编辑弹窗（闯关 / 整卷 / 题库 / 错题本 / 笔记墙共用） -->
+  <!-- 题目笔记编辑弹窗（旧版保底保留） -->
   <div class="modal-backdrop hidden" id="noteModal">
     <div class="duo-modal note-modal-box">
       <div class="modal-top-bar">
@@ -832,6 +1257,316 @@
           <button type="button" class="btn-duo btn-outline btn-sm" id="noteModalDeleteBtn" disabled>🗑 清空</button>
           <button type="button" class="btn-duo btn-green btn-sm" id="noteModalSaveBtn">💾 保存笔记</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🐳 AI 学习伴侣宽屏答疑 & Memory 沉淀工作台（教师模式 / 拓展模式 · 支持全屏阅读 · 已移除手动粘贴） -->
+  <div class="modal-backdrop hidden" id="aiTutorModal">
+    <div class="duo-modal tutor-modal-box" id="tutorModalBox">
+      <div class="modal-top-bar tutor-top-bar">
+        <div class="tutor-title-wrap">
+          <div class="tutor-badge-row">
+            <span class="preview-badge tutor-badge" id="tutorCompanionBadge">🐳 大肥鱼 · AI 学习伴侣</span>
+            <span class="tutor-view-pill" id="tutorViewBadge">🗺️ 天梯视图</span>
+            <div class="tutor-mode-switch" id="tutorModeSwitch" title="切换 AI 模式：纯净模式只给题目信息，教师模式聚焦解题，拓展模式延伸更多知识点">
+              <button type="button" class="tutor-mode-seg" data-ai-mode="pure" title="只给题目信息，不灌注任何人设/记忆/规则提示词">🫧 纯净模式</button>
+              <button type="button" class="tutor-mode-seg active" data-ai-mode="teacher" title="聚焦当前题目本身与考场得分步骤">👨‍🏫 教师模式</button>
+              <button type="button" class="tutor-mode-seg" data-ai-mode="expand" title="向外拓展相关定理、几何直觉与变式">🚀 拓展模式</button>
+            </div>
+            <button type="button" class="tutor-spoiler-btn active" id="tutorSpoilerToggleBtn" title="教师模式下切换：防剧透引导 / 直接讲全解">🛡️ 防剧透：开</button>
+            <button type="button" class="tutor-cfg-pill" id="tutorOpenCompanionBtn" title="自定义 AI 伴侣人设、三视图提示词与上下文开关">🎭 定制提示词</button>
+            <button type="button" class="tutor-cfg-pill" id="tutorConfigBtn" title="配置你的 AI API Key">⚙️ 配置 Key</button>
+          </div>
+          <div class="tutor-title-line">
+            <h2 id="tutorModalTitle">大肥鱼 AI 伴学</h2>
+            <div class="bank-pills tutor-tags-row" id="tutorModalTags"></div>
+          </div>
+        </div>
+        <div class="tutor-win-controls">
+          <button type="button" class="tutor-expand-btn" id="tutorFullscreenBtn" title="切换全屏沉浸阅读">⛶ 全屏</button>
+          <button class="close-x" id="tutorCloseBtn" title="关闭 (Esc)">✕</button>
+        </div>
+      </div>
+
+      <details class="tutor-prompt-details" id="tutorPromptDetails" open>
+        <summary>📄 当前题目（点击可折叠腾出更多阅读空间）</summary>
+        <div class="tutor-prompt-preview" id="tutorPromptPreview"></div>
+      </details>
+
+      <div class="tutor-recall-strip hidden" id="tutorRecallStrip"></div>
+
+      <!-- 纯净宽屏 AI 对话与记忆区 -->
+      <div id="tutorChatPane" class="tutor-pane">
+        <div class="tutor-messages" id="tutorMessagesList"></div>
+
+        <div class="tutor-quick-prompts" id="tutorQuickPrompts"></div>
+
+        <div class="tutor-input-row">
+          <textarea id="tutorInputBox" class="tutor-input" rows="2" placeholder="输入你的卡点、追问或想拓展的知识点（Enter 发送，Shift+Enter 换行）…"></textarea>
+          <button type="button" class="btn-duo btn-blue btn-sm" id="tutorSendBtn">发送 ↵</button>
+        </div>
+
+        <div class="tutor-saved-mem-bar hidden" id="tutorSavedMemBar"></div>
+
+        <div class="tutor-bottom-bar">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn-duo btn-green btn-sm" id="tutorExtractBtn" title="调用你的 AI 从上方对话自动提炼结构化避坑/顿悟 Memory">🧠 从对话提炼存入 Memory</button>
+            <span class="tutor-ctx-hint" id="tutorCtxHint">上下文：近 24 条 · 最大输出 2048</span>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn-duo btn-ghost btn-sm" id="tutorInspectPromptBtn" title="查看本次实际发给 AI 的完整 System Prompt">🔍 看系统提示词</button>
+            <button type="button" class="btn-duo btn-ghost btn-sm" id="tutorClearChatBtn">🗑 清空本题对话</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⚙️ BYOK 学生自带 AI 接口配置弹窗（零中转 · 纯本地直连 · 含 AI 代办提示词） -->
+  <div class="modal-backdrop hidden" id="aiConfigModal">
+    <div class="duo-modal ai-cfg-modal-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge" style="background:#EEF2FF;color:#4338CA;">🔑 BYOK 自带接口 · 纯前端直连</span>
+          <h2>配置你的专属 AI 接口</h2>
+        </div>
+        <button class="close-x" id="aiCfgCloseBtn" title="关闭 (Esc)">✕</button>
+      </div>
+
+      <div class="ai-privacy-banner">
+        🔒 <strong>隐私与成本保障</strong>：你的 API Key 仅保存在本机浏览器，请求直接发往你选择的 AI 厂商，<strong>不经过任何第三方中转</strong>；导出学习进度存档 JSON 时也<strong>绝不包含 Key</strong>。
+      </div>
+
+      <!-- AI / Agent 代办配置助手卡 -->
+      <div class="ai-helper-card">
+        <div class="ai-helper-head">
+          <strong>🤖 交给你的 AI Agent / 豆包 / DeepSeek 代办配置！</strong>
+          <button type="button" class="btn-duo btn-blue btn-xs" id="aiCfgCopyGuidePromptBtn">📋 复制「Agent 代办操作手册」</button>
+        </div>
+        <p class="ai-helper-desc">发给本地 Agent（如 Cursor / Claude Code / Antigravity）会<strong>优先从本地环境变量读取已有 Key</strong> 并帮你安全写入或拷进剪贴板；发给聊天 AI 会引导领免费 Key 并提前避开「只显示一次 / <code>sk-****</code> 脱敏串」陷阱。</p>
+        <div class="ai-smart-paste-row">
+          <textarea id="aiCfgSmartPaste" class="duo-textarea-sm" rows="2" placeholder="把 Agent 拷入剪贴板或 AI 回复的 BASE_URL / API_KEY / MODEL 粘贴到这里…"></textarea>
+          <button type="button" class="btn-duo btn-outline btn-sm" id="aiCfgParsePasteBtn">✨ 智能填入</button>
+        </div>
+      </div>
+
+      <div class="ai-cfg-form">
+        <label class="ai-field-label">1. 选择厂商预设（均支持浏览器直连）</label>
+        <select id="aiCfgProvider" class="duo-select-sm"></select>
+        <div class="ai-provider-hint" id="aiCfgProviderHint"></div>
+
+        <label class="ai-field-label" style="margin-top:10px;">2. Base URL（OpenAI 兼容接口地址）</label>
+        <input type="url" id="aiCfgBaseUrl" class="duo-input-sm" placeholder="https://open.bigmodel.cn/api/paas/v4" />
+
+        <label class="ai-field-label" style="margin-top:10px;">3. API Key（仅存本地浏览器）</label>
+        <div class="ai-key-input-row">
+          <input type="password" id="aiCfgApiKey" class="duo-input-sm" placeholder="粘贴你的 API Key（如 sk-...）" autocomplete="off" />
+          <button type="button" class="btn-duo btn-outline btn-sm" id="aiCfgToggleKeyVis" title="显示/隐藏 Key">👁️</button>
+        </div>
+
+        <label class="ai-field-label" style="margin-top:10px;">4. 模型名（Model）</label>
+        <input type="text" id="aiCfgModel" class="duo-input-sm" placeholder="glm-4-flash / deepseek-chat" />
+
+        <label class="me-check-item" style="margin-top:10px;">
+          <input type="checkbox" id="aiCfgSocratic" checked />
+          <span>答题未交卷时，大肥鱼默认开启「🛡️ 防剧透苏格拉底引导」（先点思路不直接给答案）</span>
+        </label>
+      </div>
+
+      <div class="ai-cfg-status" id="aiCfgTestStatus">填写完成后可点「测试连接」验证</div>
+
+      <div class="ai-cfg-footer">
+        <button type="button" class="btn-duo btn-ghost btn-sm" id="aiCfgClearBtn">🗑 清除 Key</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-duo btn-outline btn-sm" id="aiCfgTestBtn">🔌 测试连接</button>
+          <button type="button" class="btn-duo btn-green btn-sm" id="aiCfgSaveBtn">💾 保存配置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🎭 定制你的 AI 学习伴侣 & 三视图系统提示词工作台 -->
+  <div class="modal-backdrop hidden" id="aiCompanionModal">
+    <div class="duo-modal ai-comp-modal-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge" style="background:#F3E8FF;color:#7E22CE;">🎭 自定义 AI 学习伴侣 & 系统提示词</span>
+          <h2>定制专属伴侣、三视图提示词与上下文策略</h2>
+        </div>
+        <button class="close-x" id="aiCompCloseBtn" title="关闭 (Esc)">✕</button>
+      </div>
+
+      <div class="ai-comp-body">
+        <!-- 1. 伴侣身份 & 自我提示词 -->
+        <div class="comp-section">
+          <div class="comp-section-title">1. AI 学习伴侣人设 & 给自己写提示词</div>
+          <div class="ai-form-grid">
+            <div>
+              <label class="ai-field-label">伴侣昵称</label>
+              <input type="text" id="compNameInput" class="duo-input-sm" placeholder="大肥鱼 / 线性代数导师 / 毒舌学姐…" />
+            </div>
+            <div>
+              <label class="ai-field-label">打开问答时的默认模式</label>
+              <select id="compDefaultMode" class="duo-select-sm">
+                <option value="pure">🫧 纯净模式（仅给题目信息，零额外提示词）</option>
+                <option value="teacher">👨‍🏫 教师模式（只关注当前题目与解题）</option>
+                <option value="expand">🚀 拓展模式（主动延伸更多知识点与直觉）</option>
+              </select>
+            </div>
+          </div>
+          <label class="ai-field-label" style="margin-top:8px;">伴侣性格 / 角色提示词（决定 AI 怎么跟你说话）</label>
+          <textarea id="compPersonaInput" class="duo-textarea-sm" rows="2" placeholder="例：你是我的线性代数学习搭子，语气轻松有耐心，喜欢用生活和几何类比拆解抽象概念…"></textarea>
+          <label class="ai-field-label" style="margin-top:8px;">👤 给自己写的提示词（关于我的基础、目标、偏好与雷区）</label>
+          <textarea id="compSelfInput" class="duo-textarea-sm" rows="2" placeholder="例：我是大一工科生，几何直觉比纯符号好，容易在符号和边界上粗心，请多举 2 阶/3 阶具体例子…"></textarea>
+        </div>
+
+        <!-- 2. 三视图专属提示词（支持单视图导入 .md/.txt 及整套导入导出） -->
+        <div class="comp-section">
+          <div class="comp-view-head-row">
+            <div class="comp-section-title" style="margin-bottom:0;">2. 三视图专属系统提示词（不同学习场景自动注入对应视角）</div>
+            <div class="comp-io-btns">
+              <button type="button" class="btn-duo btn-outline btn-xs" id="compImportViewBtn" title="从本地 .md 或 .txt 文件导入到当前选中的视图提示词框">📂 导入当前视图</button>
+              <input type="file" id="compImportViewFile" accept=".md,.txt,text/markdown,text/plain" class="hidden" />
+              <button type="button" class="btn-duo btn-blue btn-xs" id="compImportAllBtn" title="一键导入整套三视图与伴侣提示词（支持 .json 或按 ## 标题分节的 .md 文件）">📥 导入三视图/伴侣包</button>
+              <input type="file" id="compImportAllFile" accept=".json,.md,.txt,application/json,text/markdown,text/plain" class="hidden" />
+              <button type="button" class="btn-duo btn-outline btn-xs" id="compExportAllBtn" title="导出当前伴侣与三视图提示词为 JSON 文件（不含 API Key）">📤 导出配置</button>
+            </div>
+          </div>
+          <div class="exam-filter-tabs comp-sub-tabs" id="compViewTabs">
+            <button type="button" class="exam-tab active" data-comp-view="ladder">🗺️ 天梯闯关视图</button>
+            <button type="button" class="exam-tab" data-comp-view="exam">📝 大邮整卷视图</button>
+            <button type="button" class="exam-tab" data-comp-view="review">🧠 错题与记忆库视图</button>
+          </div>
+          <textarea id="compViewPromptInput" class="duo-textarea-sm" rows="3" placeholder="编写该视图下希望 AI 遵循的专属教学/复盘视角…（也支持点右上角直接导入本地 .md/.txt/.json 文件）"></textarea>
+        </div>
+
+        <!-- 3. 教师模式 vs 拓展模式提示词 -->
+        <div class="comp-section">
+          <div class="comp-section-title">3. 「👨‍🏫 教师模式」与「🚀 拓展模式」指令定制</div>
+          <div class="ai-form-grid">
+            <div>
+              <label class="ai-field-label">👨‍🏫 教师模式提示词（聚焦本题）</label>
+              <textarea id="compTeacherPromptInput" class="duo-textarea-sm" rows="3"></textarea>
+            </div>
+            <div>
+              <label class="ai-field-label">🚀 拓展模式提示词（讲更多知识点）</label>
+              <textarea id="compExpandPromptInput" class="duo-textarea-sm" rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 上下文与环境灌注透明控制 -->
+        <div class="comp-section">
+          <div class="comp-section-title">4. 上下文窗口与环境信息注入控制（告别黑盒灌注）</div>
+          <div class="ai-form-grid-3">
+            <div>
+              <label class="ai-field-label">对话记忆条数：<strong id="compHistVal">24</strong> 条</label>
+              <input type="range" id="compHistRange" min="10" max="40" step="2" value="24" style="width:100%;" />
+            </div>
+            <div>
+              <label class="ai-field-label">教师模式最大输出</label>
+              <select id="compMaxTokTeacher" class="duo-select-sm">
+                <option value="1500">1500 tokens（精炼）</option>
+                <option value="2048">2048 tokens（标准推荐）</option>
+                <option value="3072">3072 tokens（详尽）</option>
+                <option value="4096">4096 tokens（超长）</option>
+              </select>
+            </div>
+            <div>
+              <label class="ai-field-label">拓展模式最大输出</label>
+              <select id="compMaxTokExpand" class="duo-select-sm">
+                <option value="2048">2048 tokens</option>
+                <option value="3072">3072 tokens</option>
+                <option value="4096">4096 tokens（推荐）</option>
+                <option value="6144">6144 tokens（深度长文）</option>
+              </select>
+            </div>
+          </div>
+          <div class="comp-checks-row">
+            <label class="me-check-item"><input type="checkbox" id="compInjAns" checked /><span>注入官方答案与解析作为校验参考</span></label>
+            <label class="me-check-item"><input type="checkbox" id="compInjMem" checked /><span>注入同考点/同套路历史 Memory</span></label>
+            <label class="me-check-item"><input type="checkbox" id="compInjWrong" checked /><span>注入错选干扰项与草稿纸内容</span></label>
+          </div>
+        </div>
+
+        <!-- 5. 透明实时预览实际发给 AI 的完整 System Prompt -->
+        <details class="comp-preview-details" id="compPromptPreviewDetails">
+          <summary>🔍 实时预览实际发给 AI 的完整 System Prompt（100% 透明）</summary>
+          <div class="comp-preview-bar">
+            <select id="compPrevView" class="duo-select-sm" style="max-width:180px;">
+              <option value="ladder">🗺️ 天梯闯关视图</option>
+              <option value="exam">📝 大邮整卷视图</option>
+              <option value="review">🧠 错题与记忆库视图</option>
+            </select>
+            <select id="compPrevMode" class="duo-select-sm" style="max-width:160px;">
+              <option value="pure">🫧 纯净模式</option>
+              <option value="teacher">👨‍🏫 教师模式</option>
+              <option value="expand">🚀 拓展模式</option>
+            </select>
+            <button type="button" class="btn-duo btn-outline btn-xs" id="compRefreshPreviewBtn">🔄 刷新预览</button>
+          </div>
+          <pre class="pkt-preview" id="compPromptPreviewBox" style="max-height:200px;"></pre>
+        </details>
+      </div>
+
+      <div class="ai-cfg-footer">
+        <button type="button" class="btn-duo btn-ghost btn-sm" id="aiCompResetBtn">↩ 恢复默认提示词</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-duo btn-outline btn-sm" id="aiCompCancelBtn">取消</button>
+          <button type="button" class="btn-duo btn-green btn-sm" id="aiCompSaveBtn">💾 保存伴侣与提示词</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✏️ 编辑 / 新增一条认知记忆弹窗 -->
+  <div class="modal-backdrop hidden" id="memoryEditModal">
+    <div class="duo-modal note-modal-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge note-modal-badge">🧠 L2 长期记忆</span>
+          <h2 id="memEditModalTitle">编辑认知记忆</h2>
+        </div>
+        <button class="close-x" id="memEditCloseBtn" title="关闭 (Esc)">✕</button>
+      </div>
+      <div class="ai-form-grid">
+        <div>
+          <label class="ai-field-label">记忆类型</label>
+          <select id="memEditType" class="duo-select-sm">
+            <option value="pitfall">🚧 踩坑避雷</option>
+            <option value="aha">💡 顿悟直觉</option>
+            <option value="strategy">🧭 解题策略</option>
+          </select>
+        </div>
+        <div>
+          <label class="ai-field-label">错因归类</label>
+          <select id="memEditErrorType" class="duo-select-sm">
+            <option value="concept">🧠 概念盲区</option>
+            <option value="transform">🔧 变形没想到</option>
+            <option value="boundary">⚠️ 漏条件/边界</option>
+            <option value="steps">📋 步骤漏写</option>
+            <option value="calc">🔢 计算/符号错</option>
+            <option value="other">💡 方法心得</option>
+          </select>
+        </div>
+      </div>
+      <div class="ai-form-grid" style="margin-top:8px;">
+        <div>
+          <label class="ai-field-label">关联细分考点（同考点精准跳出）</label>
+          <select id="memEditKp" class="duo-select-sm"></select>
+        </div>
+        <div>
+          <label class="ai-field-label">关联跨章节套路（跨题提醒）</label>
+          <select id="memEditPat" class="duo-select-sm"></select>
+        </div>
+      </div>
+      <label class="ai-field-label" style="margin-top:10px;">核心记忆一句话（≤40字，遇同类题时展示）</label>
+      <input type="text" id="memEditSummary" class="duo-input-sm" placeholder="例：算 |kA| 时每一行都要提一次 k，别忘了 k 的 n 次方！" />
+      <label class="ai-field-label" style="margin-top:10px;">补充细节 / 反例（可选）</label>
+      <textarea id="memEditDetail" class="duo-textarea-sm" rows="3" placeholder="可选补充…"></textarea>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button type="button" class="btn-duo btn-green btn-sm" id="memEditSaveBtn">💾 保存记忆</button>
       </div>
     </div>
   </div>
@@ -902,6 +1637,186 @@
     </div>
   </div>
 
+  <!-- ==================== 分析之下 · 弹窗群（独立 ma* ID，与线代弹窗完全隔离） ==================== -->
+
+  <!-- 关卡预览气泡弹窗 -->
+  <div class="modal-backdrop hidden" id="maLevelPreviewModal">
+    <div class="duo-modal level-preview-box">
+      <div class="preview-badge" id="maPreviewUnitCode">UNIT 1 · 1-1</div>
+      <h2 id="maPreviewTitle">数列极限的定义与计算</h2>
+      <p class="preview-type" id="maPreviewType">基础概念 · 共 4 题</p>
+      <div class="preview-guide-row">
+        <div class="mini-mascot" id="maPreviewMascot"></div>
+        <div class="preview-tip" id="maPreviewTip"></div>
+      </div>
+      <div class="preview-rewards" id="maPreviewKpSummary">
+        <span>🧩 本关涉及考点：<strong id="maPreviewKpList"></strong></span>
+      </div>
+      <div class="preview-btns">
+        <button class="btn-duo btn-green btn-block" id="maPreviewStartBtn">开始闯关</button>
+        <button class="btn-duo btn-outline btn-block" id="maPreviewCloseBtn">返回天梯</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 章节知识笔记（Guidebook）弹窗 -->
+  <div class="modal-backdrop hidden" id="maGuidebookModal">
+    <div class="duo-modal guidebook-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge" id="maGbCode">UNIT 1</span>
+          <h2 id="maGbTitle">极限与连续</h2>
+        </div>
+        <button class="close-x" id="maGbCloseBtn">✕</button>
+      </div>
+      <p class="gb-intro" id="maGbIntro"></p>
+      <div class="gb-notes" id="maGbNotes"></div>
+      <div class="gb-footer">
+        <button class="btn-duo btn-blue btn-block" id="maGbGotItBtn">记住了，继续闯关！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 首次进入多步引导对话框 -->
+  <div class="modal-backdrop hidden" id="maOnboardingModal">
+    <div class="duo-modal onboarding-box">
+      <div class="onboarding-mascot" id="maOnboardingMascot"></div>
+      <div class="onboarding-step-dots" id="maOnboardingDots"></div>
+      <h2 id="maOnboardingTitle">你好呀，我是大肥鱼！🐳</h2>
+      <p class="onboarding-body" id="maOnboardingBody"></p>
+      <div class="onboarding-actions">
+        <button class="btn-duo btn-outline" id="maOnboardingSkipBtn">跳过</button>
+        <button class="btn-duo btn-green" id="maOnboardingNextBtn">下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全屏闯关答题界面 -->
+  <div class="lesson-overlay hidden" id="maLessonOverlay">
+    <header class="lesson-top">
+      <button class="close-x" id="maLessonExitBtn" title="退出本关">✕</button>
+      <div class="lesson-progress-wrap">
+        <div class="duo-bar duo-bar-lg">
+          <div class="duo-bar-fill" id="maLessonProgressFill" style="width: 0%"></div>
+        </div>
+      </div>
+      <div class="lesson-combo hidden" id="maLessonCombo">🔥 2 连击</div>
+      <div class="lesson-hearts" id="maLessonCovPill" title="已点亮知识点">🧩 0/46</div>
+    </header>
+
+    <div class="lesson-body">
+      <div class="lesson-card">
+        <div class="lesson-meta-row">
+          <span class="q-tag" id="maQTag">极限</span>
+          <span class="q-counter" id="maQCounter">第 1 / 4 题</span>
+          <button class="copy-ai-btn" id="maLessonStarBtn" title="收藏本题（快捷键 S）">☆ 收藏本题</button>
+          <button class="copy-ai-btn" id="maLessonNoteBtn" title="打开大肥鱼 AI 答疑与记忆抽屉（与线代共用 Key，支持自动沉淀 Memory）">🐳 问 AI / 记忆</button>
+          <button class="copy-ai-btn" id="maLessonCopyAiBtn" title="复制带历史记忆上下文的题目纯文本，直接粘贴问外部 AI">📋 复制问 AI</button>
+          <button class="hint-btn" id="maQHintBtn" title="展开/收起大肥鱼提示（快捷键 H）">💡 问问大肥鱼 <span class="kbd-hint">(H)</span></button>
+        </div>
+
+        <!-- 答题内嵌引导气泡 -->
+        <div class="lesson-guide-row">
+          <div class="lesson-mascot" id="maLessonMascot"></div>
+          <div class="lesson-prompt-bubble" id="maQPrompt"></div>
+        </div>
+
+        <!-- 防剧透轻量版：同类错题 / 同考点 Memory 跳出条（答题时默认折叠，答错或点提示自动展开） -->
+        <div class="memory-recall-slot hidden" id="maLessonMemoryRecall"></div>
+
+        <!-- 大肥鱼提示抽屉（考纲定位 + 破题思路 + 核心公式/避坑） -->
+        <div class="hint-drawer hidden" id="maQHintDrawer">
+          <div class="hint-head-row" id="maQHintMeta"></div>
+          <div class="hint-block"><strong>🐳 破题思路：</strong><span id="maQHintText"></span></div>
+          <div class="hint-block hint-formula-line" id="maQHintFormula"></div>
+          <div class="hint-block hint-pitfall-line" id="maQHintPitfall"></div>
+        </div>
+
+        <!-- 交互答题区（按题型动态渲染） -->
+        <div class="q-interactive" id="maQInteractive"></div>
+
+        <!-- 键盘快捷键提示条 -->
+        <div class="lesson-kbd-bar">
+          <span><kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> 选答案</span>
+          <span><kbd>T</kbd> / <kbd>F</kbd> 判正误</span>
+          <span><kbd>H</kbd> 大肥鱼提示</span>
+          <span><kbd>S</kbd> 收藏本题</span>
+          <span><kbd>Enter</kbd> 提交 / 下一题</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部校验 / 反馈抽屉 -->
+    <footer class="lesson-footer" id="maLessonFooter">
+      <div class="lesson-footer-inner">
+        <div class="feedback-left hidden" id="maFeedbackLeft">
+          <div class="feedback-icon" id="maFeedbackIcon">✓</div>
+          <div class="feedback-text">
+            <div class="feedback-title" id="maFeedbackTitle">太棒了！</div>
+            <div class="feedback-exp" id="maFeedbackExp"></div>
+          </div>
+        </div>
+        <div class="footer-right">
+          <button class="btn-duo btn-green btn-lg" id="maLessonActionBtn" disabled>检查答案</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 闯关成功奖励弹窗 -->
+  <div class="modal-backdrop hidden" id="maCelebrationModal">
+    <div class="duo-modal celebration-box">
+      <div class="confetti-burst" id="maConfettiLayer"></div>
+      <div class="cel-mascot" id="maCelMascot"></div>
+      <h2 class="cel-title" id="maCelTitle">闯关成功！🎉</h2>
+      <p class="cel-sub" id="maCelSub">你已经稳稳拿下了这个知识点！</p>
+
+      <div class="cel-stats-grid">
+        <div class="cel-stat acc">
+          <div class="cel-stat-label">本关准确率</div>
+          <div class="cel-stat-val" id="maCelAcc">100%</div>
+        </div>
+        <div class="cel-stat xp">
+          <div class="cel-stat-label">新点亮考点</div>
+          <div class="cel-stat-val" id="maCelNewKps">+0 个</div>
+        </div>
+        <div class="cel-stat gems">
+          <div class="cel-stat-label">总考点覆盖</div>
+          <div class="cel-stat-val" id="maCelTotalCov">0 / 46</div>
+        </div>
+      </div>
+
+      <div class="cel-bonus-list hidden" id="maCelBonusList"></div>
+
+      <div style="display:flex;gap:10px;">
+        <button class="btn-duo btn-outline btn-lg" id="maCelViewCodexBtn" style="flex:1;">🏆 查看收集墙</button>
+        <button class="btn-duo btn-green btn-lg" id="maCelContinueBtn" style="flex:1;">继续刷题</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 题目笔记编辑弹窗 -->
+  <div class="modal-backdrop hidden" id="maNoteModal">
+    <div class="duo-modal note-modal-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge note-modal-badge">📝 题目笔记</span>
+          <h2 id="maNoteModalTitle">题目笔记</h2>
+        </div>
+        <button class="close-x" id="maNoteModalCloseBtn" title="关闭 (Esc)">✕</button>
+      </div>
+      <div class="note-modal-prompt" id="maNoteModalPrompt"></div>
+      <textarea id="maNoteModalTextarea" class="note-modal-textarea" rows="6" placeholder="记下这道题的易错点、关键变形、卡壳原因或自己的口诀……（内容保存在本机浏览器，可在「笔记墙」统一查看）"></textarea>
+      <div class="note-modal-footer">
+        <span class="note-modal-status" id="maNoteModalStatus">尚未保存笔记</span>
+        <div class="note-modal-actions">
+          <button type="button" class="btn-duo btn-outline btn-sm" id="maNoteModalDeleteBtn" disabled>🗑 清空</button>
+          <button type="button" class="btn-duo btn-green btn-sm" id="maNoteModalSaveBtn">💾 保存笔记</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast 轻提示 -->
   <div class="toast hidden" id="toast"></div>
 
@@ -915,10 +1830,26 @@
   <script src="js/data/questions-u9-u10.js"></script>
   <script src="js/data/questions-exam-sprint.js"></script>
   <script src="js/data/knowledge-catalog.js"></script>
+  <script src="js/data/question-tags.js"></script>
   <script src="js/data/viz-plugins.js"></script>
+  <!-- 《大邮数学集》数学分析 · 分析之下 数据（独立命名空间 MATHAN_*，不触碰线代数据） -->
+  <script src="js/data/mathan-curriculum.js"></script>
+  <script src="js/data/mathan-paths.js"></script>
+  <script src="js/data/mathan-questions-ch1-2.js"></script>
+  <script src="js/data/mathan-questions-ch3-4.js"></script>
+  <script src="js/data/mathan-questions-ch5-6.js"></script>
+  <script src="js/data/mathan-questions-ch7-8.js"></script>
+  <script src="js/data/mathan-questions-ch9-10.js"></script>
+  <script src="js/data/mathan-exam-sprint.js"></script>
+  <script src="js/data/mathan-knowledge-catalog.js"></script>
+  <script src="js/data/mathan-tags.js"></script>
   <script src="js/math-render.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/viz-widget.js"></script>
+  <script src="js/memory-engine.js"></script>
+  <script src="js/ai-tutor.js"></script>
+  <script src="js/memory-ui.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/mathan-app.js"></script>
 </body>
 </html>

@@ -8,6 +8,9 @@
   const KP_CATALOG = window.LINALG_KP_CATALOG || { GROUPS: [], ITEMS: [], ITEM_MAP: {}, DIAGNOSTIC_SPEC: [], resolveQuestionKpId: () => "" };
   const VIZ_PLUGINS = window.LINALG_VIZ_PLUGINS || null;
   const VIZ_WIDGET = window.LinalgVizWidget || null;
+  const MEM_ENGINE = window.LearningMemory || null;
+  const TAGS_ENGINE = window.LINALG_TAGS || null;
+  const MEM_UI = window.LinalgMemoryUI || null;
   const QUESTIONS = window.LINALG_QUESTIONS;
 
   // ==================== 问卷入口配置（腾讯问卷 · 《矩阵之下》使用体验调研） ====================
@@ -33,8 +36,10 @@
     examProgress: {},    // { "bupt-98": { mode, currentIndex, remainingSec, paused, submitted, revealed, choiceAnswers, scratchpads, subjScores, rewardClaimed, updatedAt } } 考场进度快照，用于离开后一键恢复
     openedChests: {},    // { "ch1": true }
     mistakes: [],        // [ questionId, ... ]
-    examMistakes: [],    // [ { id, examId, examTitle, school, category, no, kind, prompt, options, answer, reason } ]
-    questionNotes: {},   // 每道题的个人笔记：{ [题目ID（天梯 1-1-1 / 整卷 bupt-98-c1）]: { text, updatedAt, source: "ladder"|"exam", levelId?, examId?, title, prompt, tag? } }
+    mistakeMeta: {},     // { [questionId]: { addedAt, wrongCount } } 天梯错题收录时间与出错次数
+    examMistakes: [],    // [ { id, examId, examTitle, school, category, no, kind, prompt, options, answer, reason, addedAt } ]
+    questionNotes: {},   // 旧版每道题的个人笔记（首次启动自动无缝迁移到 aiMemory）
+    aiMemory: null,      // L1 AI 对话档案 + L2 长期认知 Memory + 客观学情埋点 + AI 学习画像
     discoveredKps: {},   // { [kpId]: { count: 1, examCount: 0, exams: [], types: { choice: 1 } } }
     discoveredTypes: {}, // 天梯 5 题型：{ choice: 1, ... }
     discoveredExamTypes: {}, // 整卷 4 题型：{ exam_choice: 1, exam_fill: 0, exam_calc: 1, exam_proof: 0 }
@@ -58,13 +63,21 @@
   let state = loadState();
 
   function loadState() {
+    let loaded;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return structuredClone(DEFAULT_STATE);
-      return Object.assign(structuredClone(DEFAULT_STATE), JSON.parse(raw));
+      loaded = raw ? Object.assign(structuredClone(DEFAULT_STATE), JSON.parse(raw)) : structuredClone(DEFAULT_STATE);
     } catch {
-      return structuredClone(DEFAULT_STATE);
+      loaded = structuredClone(DEFAULT_STATE);
     }
+    if (MEM_ENGINE) {
+      const hadBefore = !!(loaded.aiMemory && loaded.aiMemory.migratedLegacyNotes);
+      MEM_ENGINE.ensureStore(loaded, "linalg");
+      if (!hadBefore && loaded.aiMemory && loaded.aiMemory.memories.length) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded)); } catch {}
+      }
+    }
+    return loaded;
   }
 
   function saveState() {
@@ -180,23 +193,33 @@
       .replace(/vec\(([^)]+)\)/g, (_, inner) => `(${inner})^T`);
   }
 
-  function copyQuestionForAI(sourceLabel, prompt, options = null) {
-    const lines = [
-      `【线性代数求助 · 来源：${sourceLabel}】`,
-      `题目：${cleanMathForAI(prompt)}`
-    ];
-    if (Array.isArray(options) && options.length) {
-      lines.push("选项：");
-      options.forEach((opt, i) => {
-        lines.push(`${String.fromCharCode(65 + i)}. ${cleanMathForAI(opt)}`);
+  function copyQuestionForAI(sourceLabel, prompt, options = null, extraCtx = null) {
+    let payload = "";
+    if (MEM_ENGINE) {
+      payload = MEM_ENGINE.buildSmartQuestionPrompt(state, {
+        sourceLabel,
+        prompt,
+        options,
+        ...(extraCtx || {})
       });
+    } else {
+      const lines = [
+        `【线性代数求助 · 来源：${sourceLabel}】`,
+        `题目：${cleanMathForAI(prompt)}`
+      ];
+      if (Array.isArray(options) && options.length) {
+        lines.push("选项：");
+        options.forEach((opt, i) => {
+          lines.push(`${String.fromCharCode(65 + i)}. ${cleanMathForAI(opt)}`);
+        });
+      }
+      lines.push("请帮我分步讲解这道题的解题思路、核心知识点与最终答案。");
+      payload = lines.join("\n");
     }
-    lines.push("请帮我分步讲解这道题的解题思路、核心知识点与最终答案。");
-    const payload = lines.join("\n");
 
     const onOk = () => {
       window.DuoSound.click();
-      showToast("📋 已复制题目！直接粘贴发给 AI 即可提问 ✨");
+      showToast("📋 已复制带历史记忆上下文的题目！直接粘贴问 AI 即可 ✨");
     };
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -599,6 +622,13 @@
   // ==================== 大邮数学集 · 整卷试炼场（含院系分类、考前简评、双模式、错题收录、AI 复制） ====================
   let activeExamCat = "all";
   let activeMistakeCat = "all";
+  let mistakeFilterPaper = "all";
+  let mistakeFilterKp = "all";
+  let mistakeFilterSize = "all";
+  let mistakeFilterTime = "all";
+  let mistakeGroupBy = "time"; // "time" | "paper" | "kp" | "size"
+  let mistakeSearchQuery = "";
+  let lastFilteredLadderMistakeIds = [];
   let examSession = null;
   let examTimerHandle = null;
   let briefingExamId = null;
@@ -628,7 +658,8 @@
       prompt: item.prompt,
       options: item.options || null,
       answer: item.answer,
-      reason
+      reason,
+      addedAt: Date.now()
     });
     return true;
   }
@@ -1204,8 +1235,8 @@
               : `<button class="reveal-ans-btn ${examSession.revealed[it.id] ? "active" : ""}" data-reveal-item="${idx}" title="${examSession.revealed[it.id] ? "收起本题答案，继续作答" : "查看本题正确答案与解析，对照检查"}">${examSession.revealed[it.id] ? "🙈 收起答案" : "🔑 对答案"}</button>`
           }
           <button class="viz-mini-btn" data-viz-exam-item="${idx}" title="打开本题对应可视化交互插件">🎨 可视化</button>
-          <button class="copy-ai-btn" data-copy-item="${idx}">📋 复制问 AI</button>
-          <button class="note-mini-btn ${hasQuestionNote(it.id) ? "has-note" : ""}" data-note-exam-item="${idx}" title="给这道题写笔记（保存后可在笔记墙与错题本查看）">${hasQuestionNote(it.id) ? "📝 笔记 ✓" : "📝 笔记"}</button>
+          <button class="copy-ai-btn" data-copy-item="${idx}" title="复制带历史记忆上下文的题目问外部 AI">📋 复制问 AI</button>
+          <button class="note-mini-btn ${hasQuestionNote(it.id) ? "has-note" : ""}" data-note-exam-item="${idx}" title="打开大肥鱼 AI 答疑与记忆抽屉（支持自带 Key 直连对话 + 自动存 Memory）">${hasQuestionNote(it.id) ? "🐳 记忆 ✓" : "🐳 问 AI / 记忆"}</button>
           <button class="flag-mistake-btn ${flagged ? "flagged" : ""}" data-flag-item="${idx}">
             ${flagged ? "📌 已入错题本" : "📌 标为错题"}
           </button>
@@ -1215,6 +1246,13 @@
 
     if (it.kind === "choice") {
       const picked = examSession.choiceAnswers[it.id];
+      const isChoiceWrong = revealed && picked !== undefined && picked !== it.answer;
+      const recallHtml = MEM_UI
+        ? MEM_UI.renderExamItemRecallHtml(it, ex, {
+            autoExpand: isChoiceWrong,
+            triggerReason: isChoiceWrong ? "wrong" : ""
+          })
+        : "";
       const optsHtml = it.options
         .map((opt, optIdx) => {
           let cls = "exam-opt-btn";
@@ -1259,6 +1297,7 @@
       return `
         <div class="exam-section-card" id="exam-item-${idx}">
           ${toolbar}
+          ${recallHtml}
           <div class="exam-q-head">${window.MathRender.format(it.prompt)}</div>
           <div class="exam-opts-grid">${optsHtml}</div>
           ${ansBanner}
@@ -1269,6 +1308,9 @@
     // 主观/计算/证明大题
     const sc = examSession.subjScores[it.id] ?? 0;
     const noteText = examSession.scratchpads[it.id] || "";
+    const subjRecallHtml = MEM_UI
+      ? MEM_UI.renderExamItemRecallHtml(it, ex, { autoExpand: false })
+      : "";
     const formattedPrompt = it.prompt.length > 260
       ? `<div class="exam-raw-paper">${window.MathRender.format(it.prompt)}</div>`
       : `<div class="exam-q-head">${window.MathRender.format(it.prompt)}</div>`;
@@ -1276,6 +1318,7 @@
     return `
       <div class="exam-section-card" id="exam-item-${idx}">
         ${toolbar}
+        ${subjRecallHtml}
         ${formattedPrompt}
         <textarea class="exam-scratchpad" style="margin-top:10px;" data-scratch-id="${it.id}" placeholder="写下你的思路/结果草稿（卡壳可点右上角「📋 复制问 AI」或「📌 标为错题」）..." ${sub ? "readonly" : ""}>${noteText}</textarea>
         ${
@@ -1366,6 +1409,7 @@
     }
 
     sheet.innerHTML = html;
+    if (MEM_UI) MEM_UI.bindExamRecallToggles(sheet);
 
     // 绑定选择题点击
     sheet.querySelectorAll("[data-item-id]").forEach(btn => {
@@ -1413,26 +1457,59 @@
       });
     });
 
-    // 绑定复制问 AI
+    // 绑定复制问 AI（带记忆上下文）
     sheet.querySelectorAll("[data-copy-item]").forEach(btn => {
       btn.addEventListener("click", () => {
         const it = examSession.items[Number(btn.dataset.copyItem)];
-        if (it) copyQuestionForAI(`#${ex.num} ${ex.title} · ${it.no}`, it.prompt, it.options);
+        if (!it) return;
+        const picked = examSession.choiceAnswers[it.id];
+        const wrongTxt = it.kind === "choice" && picked !== undefined && picked !== it.answer && Array.isArray(it.options)
+          ? `${String.fromCharCode(65 + picked)}. ${it.options[picked]}`
+          : "";
+        copyQuestionForAI(`#${ex.num} ${ex.title} · ${it.no}`, it.prompt, it.options, {
+          qid: it.id,
+          source: "exam",
+          examId: ex.id,
+          userWrongChoice: wrongTxt,
+          scratchpad: examSession.scratchpads[it.id] || ""
+        });
       });
     });
 
-    // 绑定题目笔记
+    // 绑定大肥鱼 AI 答疑与记忆抽屉
     sheet.querySelectorAll("[data-note-exam-item]").forEach(btn => {
       btn.addEventListener("click", () => {
         const it = examSession.items[Number(btn.dataset.noteExamItem)];
         if (!it) return;
         window.DuoSound.click();
-        openNoteModal(it.id, buildExamNoteMeta(ex, it), {
-          onChanged: () => {
-            if (examSession) renderExamSheet();
-            refreshNotesUI();
-          }
-        });
+        const revealed = examSession.submitted || !!examSession.revealed[it.id];
+        const picked = examSession.choiceAnswers[it.id];
+        const wrongTxt = it.kind === "choice" && picked !== undefined && picked !== it.answer && Array.isArray(it.options)
+          ? `${String.fromCharCode(65 + picked)}. ${it.options[picked]}`
+          : "";
+        if (MEM_UI) {
+          MEM_UI.openTutorForQuestion(
+            buildTutorContextForExam(ex, it, {
+              userWrongChoice: wrongTxt,
+              scratchpad: examSession.scratchpads[it.id] || ""
+            }),
+            {
+              viewKind: "exam",
+              spoilerFree: !revealed,
+              onChanged: () => {
+                if (examSession) renderExamSheet();
+                refreshNotesUI();
+              }
+            }
+          );
+        } else {
+          openNoteModal(it.id, buildExamNoteMeta(ex, it), {
+            onChanged: () => {
+              if (examSession) renderExamSheet();
+              refreshNotesUI();
+            }
+          });
+        }
       });
     });
 
@@ -1543,12 +1620,29 @@
     stopExamTimer();
     window.DuoSound.fanfare();
 
-    // 选择题自动判错 -> 自动加入错题本
+    // 选择题自动判错 -> 自动加入错题本 + 同步客观学情信号到 AI Memory 引擎
     let autoAdded = 0;
     examSession.items.forEach(it => {
-      if (it.kind === "choice" && examSession.choiceAnswers[it.id] !== it.answer) {
-        if (addExamMistake(examSession.exam, it, "整卷选择题判错自动收录")) {
-          autoAdded += 1;
+      if (it.kind === "choice") {
+        const picked = examSession.choiceAnswers[it.id];
+        const isOk = picked === it.answer;
+        if (MEM_ENGINE && TAGS_ENGINE) {
+          const tags = TAGS_ENGINE.resolveLinalgTags({ source: "exam", examId: examSession.exam.id, ...it });
+          const pickedText = picked !== undefined && Array.isArray(it.options)
+            ? `${String.fromCharCode(65 + picked)}. ${it.options[picked]}`
+            : (picked === undefined ? "未作答" : "");
+          MEM_ENGINE.recordAttempt(state, {
+            qid: it.id,
+            kpIds: tags.kpIds,
+            patternTags: tags.patternTags,
+            isCorrect: isOk,
+            pickedText: isOk ? "" : pickedText
+          });
+        }
+        if (!isOk) {
+          if (addExamMistake(examSession.exam, it, "整卷选择题判错自动收录")) {
+            autoAdded += 1;
+          }
         }
       }
     });
@@ -1690,7 +1784,7 @@
                   <span class="pill">${q.tag}</span>
                 </div>
                 <div class="exam-q-tools-right">
-                  <button class="note-mini-btn ${hasQuestionNote(q.id) ? "has-note" : ""}" data-note-bank="${q.id}" title="给这道题写笔记（保存后可在笔记墙与错题本查看）">${hasQuestionNote(q.id) ? "📝 笔记 ✓" : "📝 笔记"}</button>
+                  <button class="note-mini-btn ${hasQuestionNote(q.id) ? "has-note" : ""}" data-note-bank="${q.id}" title="打开大肥鱼 AI 答疑与记忆抽屉">${hasQuestionNote(q.id) ? "🐳 记忆 ✓" : "🐳 问 AI / 记忆"}</button>
                   <button class="viz-mini-btn" data-viz-level="${lv.id}" title="打开本关配套可视化插件">🎨 可视化</button>
                   <button class="btn-duo btn-outline btn-sm" data-quick-start="${lv.id}">挑战本关 ▶</button>
                 </div>
@@ -1721,7 +1815,7 @@
                   <span class="pill">${q.tag}</span>
                 </div>
                 <div class="exam-q-tools-right">
-                  <button class="note-mini-btn ${hasQuestionNote(q.id) ? "has-note" : ""}" data-note-bank="${q.id}" title="给这道题写笔记（保存后可在笔记墙与错题本查看）">${hasQuestionNote(q.id) ? "📝 笔记 ✓" : "📝 笔记"}</button>
+                  <button class="note-mini-btn ${hasQuestionNote(q.id) ? "has-note" : ""}" data-note-bank="${q.id}" title="打开大肥鱼 AI 答疑与记忆抽屉">${hasQuestionNote(q.id) ? "🐳 记忆 ✓" : "🐳 问 AI / 记忆"}</button>
                   <button class="viz-mini-btn" data-viz-level="${lv.id}" title="打开本关配套可视化插件">🎨 可视化</button>
                   <button class="btn-duo btn-outline btn-sm" data-quick-start="${lv.id}">挑战本关 ▶</button>
                 </div>
@@ -1747,12 +1841,22 @@
         const info = getQuestionById(qid);
         if (!info) return;
         window.DuoSound.click();
-        openNoteModal(qid, buildLadderNoteMeta(info.question, info.levelId), {
-          onChanged: () => {
-            renderBank();
-            refreshNotesUI();
-          }
-        });
+        if (MEM_UI) {
+          MEM_UI.openTutorForQuestion(buildTutorContextForLadder(info.question, info.levelId), {
+            spoilerFree: false,
+            onChanged: () => {
+              renderBank();
+              refreshNotesUI();
+            }
+          });
+        } else {
+          openNoteModal(qid, buildLadderNoteMeta(info.question, info.levelId), {
+            onChanged: () => {
+              renderBank();
+              refreshNotesUI();
+            }
+          });
+        }
       });
     });
     list.querySelectorAll("[data-viz-level]").forEach(btn => {
@@ -2996,6 +3100,7 @@
           return;
         }
         state = Object.assign(structuredClone(DEFAULT_STATE), imported);
+        if (MEM_ENGINE) MEM_ENGINE.ensureStore(state, "linalg");
         syncDiscoveredFromCompletedLevels();
         saveState();
         renderAll();
@@ -3022,7 +3127,75 @@
   }
 
   function hasQuestionNote(key) {
+    if (MEM_ENGINE) return MEM_ENGINE.hasQuestionMemoryOrThread(state, key);
     return !!getQuestionNote(key);
+  }
+
+  function buildTutorContextForLadder(q, levelId, extra = {}) {
+    const lvId = levelId || (getQuestionById(q.id) || {}).levelId || "";
+    const lv = LEVEL_MAP[lvId];
+    return {
+      qid: q.id,
+      source: "ladder",
+      levelId: lvId,
+      title: lv ? `关卡 ${lvId} · ${lv.title}` : `关卡 ${lvId || "天梯"}`,
+      prompt: q.prompt || "",
+      options: q.options || null,
+      answerSummary: formatQuestionAnswerSummary(q),
+      explanation: q.explanation || "",
+      tag: q.tag || "",
+      ...extra
+    };
+  }
+
+  function buildTutorContextForExam(ex, it, extra = {}) {
+    const exTitle = ex ? `#${ex.num} ${ex.title}` : "大邮整卷";
+    const ansSummary = it.kind === "choice" && Array.isArray(it.options)
+      ? `${String.fromCharCode(65 + it.answer)}. ${it.options[it.answer] || ""}`
+      : String(it.answer || "");
+    return {
+      qid: it.id,
+      source: "exam",
+      examId: ex ? ex.id : "",
+      title: `${exTitle} · ${it.no || ""}`,
+      prompt: it.prompt || "",
+      options: it.options || null,
+      answerSummary: ansSummary,
+      explanation: it.kind === "choice" ? "" : String(it.answer || ""),
+      kind: it.kind || "",
+      tag: (ex && ex.category) || "整卷试炼",
+      ...extra
+    };
+  }
+
+  function buildTutorContextForExamMistake(m) {
+    const ansSummary = m.kind === "choice" && Array.isArray(m.options)
+      ? `${String.fromCharCode(65 + m.answer)}. ${m.options[m.answer] || ""}`
+      : String(m.answer || "");
+    return {
+      qid: m.id,
+      source: "exam",
+      examId: m.examId || "",
+      title: `${m.examTitle || "大邮整卷"} · ${m.no || ""}`,
+      prompt: m.prompt || "",
+      options: m.options || null,
+      answerSummary: ansSummary,
+      explanation: m.kind === "choice" ? "" : String(m.answer || ""),
+      kind: m.kind || "",
+      tag: m.category || "整卷错题"
+    };
+  }
+
+  function resolveQuestionContextById(qid) {
+    const info = getQuestionById(qid);
+    if (info) return buildTutorContextForLadder(info.question, info.levelId);
+    for (const ex of BUPT_EXAMS) {
+      const hit = (ex.items || []).find(it => it.id === qid);
+      if (hit) return buildTutorContextForExam(ex, hit);
+    }
+    const em = (state.examMistakes || []).find(m => m.id === qid);
+    if (em) return buildTutorContextForExamMistake(em);
+    return null;
   }
 
   function formatNoteTime(ts) {
@@ -3106,6 +3279,10 @@
   }
 
   function updateNotesBadge() {
+    if (MEM_UI) {
+      MEM_UI.updateNavBadge();
+      return;
+    }
     const badge = document.getElementById("navNotesCount");
     if (!badge) return;
     badge.textContent = Object.keys(state.questionNotes || {}).filter(k => getQuestionNote(k)).length;
@@ -3118,6 +3295,7 @@
   }
 
   function renderNoteBlockHtml(key, kind, ref) {
+    if (MEM_UI) return MEM_UI.renderInlineMemoryBlock(key, kind, ref);
     const note = getQuestionNote(key);
     const attr = kind === "ladder" ? `data-edit-ladder-note="${escapeHtmlText(key)}"` : `data-edit-exam-note="${ref}"`;
     return `
@@ -3224,11 +3402,15 @@
     const btn = document.getElementById("lessonNoteBtn");
     if (!btn || !session || !session.queue[0]) return;
     const noted = hasQuestionNote(session.queue[0].id);
-    btn.textContent = noted ? "📝 笔记 ✓" : "📝 笔记";
+    btn.textContent = noted ? "🐳 问 AI / 记忆 ✓" : "🐳 问 AI / 记忆";
     btn.classList.toggle("is-noted", noted);
   }
 
   function renderNotes() {
+    if (MEM_UI) {
+      MEM_UI.renderMemoryHub();
+      return;
+    }
     const wall = document.getElementById("notesWall");
     if (!wall) return;
     updateNotesBadge();
@@ -3349,89 +3531,386 @@
     });
   }
 
-  // ==================== 渲染错题强化本（天梯错题 + 大邮整卷错题） ====================
+  // ==================== 渲染错题强化本（多维度分类筛选 + 分组：试卷 / 知识点 / 大题小题 / 时间） ====================
+  const MISTAKE_FINE_TYPE_META = {
+    choice:      { label: "🔘 选择题",       size: "small" },
+    truefalse:   { label: "⚖️ 判断题",       size: "small" },
+    fill:        { label: "✏️ 填空题",       size: "small" },
+    pair_match:  { label: "🔗 概念配对",     size: "small" },
+    matrix_fill: { label: "🧊 矩阵填表",     size: "big"   },
+    calc:        { label: "📐 计算解答大题", size: "big"   },
+    proof:       { label: "📜 证明大题",     size: "big"   }
+  };
+
+  function getMistakeTimeBucket(ts) {
+    if (!ts) return "older";
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    if (ts >= startOfToday) return "today";
+    const diffDays = (Date.now() - ts) / 86400000;
+    if (diffDays <= 7) return "7d";
+    if (diffDays <= 30) return "30d";
+    return "older";
+  }
+
+  function formatMistakeTimeLabel(ts) {
+    if (!ts) return "较早收录";
+    const b = getMistakeTimeBucket(ts);
+    const d = new Date(ts);
+    const p = n => String(n).padStart(2, "0");
+    const hm = `${p(d.getHours())}:${p(d.getMinutes())}`;
+    if (b === "today") return `今天 ${hm}`;
+    return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${hm}`;
+  }
+
+  function buildAllMistakeEntries() {
+    const entries = [];
+    const examItems = state.examMistakes || [];
+    const ladderIds = state.mistakes || [];
+    const metaMap = state.mistakeMeta || {};
+    const groupMap = Object.fromEntries((KP_CATALOG.GROUPS || []).map(g => [g.id, g]));
+
+    examItems.forEach((m, idx) => {
+      const tags = TAGS_ENGINE
+        ? TAGS_ENGINE.resolveLinalgTags({ source: "exam", examId: m.examId, ...m })
+        : { kpIds: KP_CATALOG.resolveExamItemKpIds ? KP_CATALOG.resolveExamItemKpIds(m) : [], patternTags: [] };
+      const primaryKpId = tags.kpIds[0] || "";
+      const kpObj = primaryKpId ? KP_CATALOG.ITEM_MAP[primaryKpId] : null;
+      const kpGroup = kpObj && kpObj.group ? groupMap[kpObj.group] : null;
+      const examTypeId = KP_CATALOG.resolveExamItemType ? KP_CATALOG.resolveExamItemType(m) : (m.kind === "choice" ? "exam_choice" : "exam_calc");
+      const fineType =
+        examTypeId === "exam_choice" ? "choice"
+        : examTypeId === "exam_fill" ? "fill"
+        : examTypeId === "exam_proof" ? "proof"
+        : "calc";
+      const ftMeta = MISTAKE_FINE_TYPE_META[fineType] || MISTAKE_FINE_TYPE_META.calc;
+      const addedAt = Number(m.addedAt || 0);
+      entries.push({
+        source: "exam",
+        id: m.id,
+        examIdx: idx,
+        raw: m,
+        paperKey: `exam:${m.examId || m.examTitle || "other"}`,
+        paperLabel: `📝 ${m.examTitle || "大邮整卷"}`,
+        kpIds: tags.kpIds || [],
+        primaryKpId,
+        kpName: kpObj ? kpObj.name : "综合考点",
+        kpGroupId: kpGroup ? kpGroup.id : "other",
+        kpGroupLabel: kpGroup ? `${kpGroup.icon} ${kpGroup.name}` : "🧩 其他知识点",
+        patternTags: tags.patternTags || [],
+        fineType,
+        fineTypeLabel: ftMeta.label,
+        sizeBucket: ftMeta.size,
+        addedAt,
+        timeBucket: getMistakeTimeBucket(addedAt),
+        searchHay: `${m.prompt || ""} ${m.examTitle || ""} ${m.no || ""} ${m.school || ""} ${m.reason || ""} ${kpObj ? kpObj.name : ""} ${kpGroup ? kpGroup.name : ""}`.toLowerCase()
+      });
+    });
+
+    ladderIds.forEach(qid => {
+      const info = getQuestionById(qid);
+      if (!info) return;
+      const { question: q, levelId } = info;
+      const lv = LEVEL_MAP[levelId];
+      const ch = lv && lv.chapter;
+      const isSprint = String(levelId || "").startsWith("ex-");
+      const paperKey = isSprint ? "ch:exam-sprint" : `ch:${ch ? ch.id : "ladder"}`;
+      const paperLabel = isSprint ? "🎓 天梯 · 北邮期末备考快车道" : (ch ? `🗺️ ${ch.code} · ${ch.title}` : `🗺️ 天梯关卡 ${levelId}`);
+      const tags = TAGS_ENGINE
+        ? TAGS_ENGINE.resolveLinalgTags({ source: "ladder", levelId, ...q })
+        : { kpIds: [KP_CATALOG.resolveQuestionKpId(levelId, q)], patternTags: [] };
+      const primaryKpId = tags.kpIds[0] || "";
+      const kpObj = primaryKpId ? KP_CATALOG.ITEM_MAP[primaryKpId] : null;
+      const kpGroup = kpObj && kpObj.group ? groupMap[kpObj.group] : null;
+      const fineType = q.type === "numeric" ? "fill" : (MISTAKE_FINE_TYPE_META[q.type] ? q.type : "choice");
+      const ftMeta = MISTAKE_FINE_TYPE_META[fineType] || MISTAKE_FINE_TYPE_META.choice;
+      const addedAt = Number((metaMap[qid] && metaMap[qid].addedAt) || 0);
+      entries.push({
+        source: "ladder",
+        id: qid,
+        levelId,
+        raw: q,
+        paperKey,
+        paperLabel,
+        kpIds: tags.kpIds || [],
+        primaryKpId,
+        kpName: kpObj ? kpObj.name : (q.tag || "天梯考点"),
+        kpGroupId: kpGroup ? kpGroup.id : "other",
+        kpGroupLabel: kpGroup ? `${kpGroup.icon} ${kpGroup.name}` : "🧩 其他知识点",
+        patternTags: tags.patternTags || [],
+        fineType,
+        fineTypeLabel: ftMeta.label,
+        sizeBucket: ftMeta.size,
+        addedAt,
+        timeBucket: getMistakeTimeBucket(addedAt),
+        searchHay: `${q.prompt || ""} ${q.tag || ""} ${levelId} ${paperLabel} ${kpObj ? kpObj.name : ""} ${kpGroup ? kpGroup.name : ""}`.toLowerCase()
+      });
+    });
+
+    entries.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+    return entries;
+  }
+
+  function syncMistakeFilterDropdowns(allEntries) {
+    // 1. 来源 Tab 实时计数
+    const cntAll = allEntries.length;
+    const cntLadder = allEntries.filter(e => e.source === "ladder").length;
+    const cntExam = cntAll - cntLadder;
+    const tabNames = {
+      all: `全部错题 (${cntAll})`,
+      ladder: `🗺️ 天梯错题 (${cntLadder})`,
+      exam: `📝 大邮整卷错题 (${cntExam})`
+    };
+    document.querySelectorAll("#mistakeFilterTabs .exam-tab").forEach(btn => {
+      const c = btn.dataset.mCat;
+      if (c in tabNames) btn.textContent = tabNames[c];
+      btn.classList.toggle("active", c === activeMistakeCat);
+    });
+
+    // 2. 动态刷新「按试卷 / 关卡」下拉
+    const paperSel = document.getElementById("mistakeFilterPaper");
+    if (paperSel) {
+      const paperCounts = new Map();
+      allEntries.forEach(e => {
+        const cur = paperCounts.get(e.paperKey) || { label: e.paperLabel, count: 0, isExam: e.source === "exam" };
+        cur.count += 1;
+        paperCounts.set(e.paperKey, cur);
+      });
+      const opts = ['<option value="all">📄 全部试卷 / 关卡</option>'];
+      const sortedPapers = Array.from(paperCounts.entries()).sort((a, b) => {
+        if (a[1].isExam !== b[1].isExam) return a[1].isExam ? -1 : 1;
+        return b[1].count - a[1].count;
+      });
+      sortedPapers.forEach(([k, v]) => {
+        opts.push(`<option value="${escapeHtmlText(k)}">${escapeHtmlText(v.label)} (${v.count})</option>`);
+      });
+      paperSel.innerHTML = opts.join("");
+      paperSel.value = paperCounts.has(mistakeFilterPaper) ? mistakeFilterPaper : "all";
+      if (paperSel.value === "all" && mistakeFilterPaper !== "all") mistakeFilterPaper = "all";
+    }
+
+    // 3. 动态刷新「按知识点（板块 + 细分考点）」下拉
+    const kpSel = document.getElementById("mistakeFilterKp");
+    if (kpSel) {
+      const grpCounts = new Map();
+      const kpCounts = new Map();
+      allEntries.forEach(e => {
+        const gCur = grpCounts.get(e.kpGroupId) || { label: e.kpGroupLabel, count: 0 };
+        gCur.count += 1;
+        grpCounts.set(e.kpGroupId, gCur);
+        (e.kpIds || []).forEach(kid => {
+          const item = KP_CATALOG.ITEM_MAP[kid];
+          const kCur = kpCounts.get(kid) || { label: item ? item.name : kid, groupId: item ? item.group : "other", count: 0 };
+          kCur.count += 1;
+          kpCounts.set(kid, kCur);
+        });
+      });
+      const opts = ['<option value="all">🧩 全部知识点（板块 / 细分考点）</option>'];
+      if (grpCounts.size) {
+        opts.push('<optgroup label="按知识大板块筛选">');
+        Array.from(grpCounts.entries()).forEach(([gid, v]) => {
+          opts.push(`<option value="grp:${escapeHtmlText(gid)}">${escapeHtmlText(v.label)} (${v.count})</option>`);
+        });
+        opts.push("</optgroup>");
+      }
+      if (kpCounts.size) {
+        opts.push('<optgroup label="按细分考点筛选">');
+        Array.from(kpCounts.entries())
+          .sort((a, b) => b[1].count - a[1].count)
+          .forEach(([kid, v]) => {
+            opts.push(`<option value="kp:${escapeHtmlText(kid)}">🧩 ${escapeHtmlText(v.label)} (${v.count})</option>`);
+          });
+        opts.push("</optgroup>");
+      }
+      kpSel.innerHTML = opts.join("");
+      const validKpVals = new Set(["all", ...Array.from(grpCounts.keys()).map(g => `grp:${g}`), ...Array.from(kpCounts.keys()).map(k => `kp:${k}`)]);
+      if (!validKpVals.has(mistakeFilterKp)) mistakeFilterKp = "all";
+      kpSel.value = mistakeFilterKp;
+    }
+
+    // 4. 同步其余控件状态
+    const sizeSel = document.getElementById("mistakeFilterSize");
+    if (sizeSel) sizeSel.value = mistakeFilterSize;
+    const timeSel = document.getElementById("mistakeFilterTime");
+    if (timeSel) timeSel.value = mistakeFilterTime;
+    document.querySelectorAll("#mistakeGroupSwitch .m-grp-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mGroup === mistakeGroupBy);
+    });
+  }
+
+  function renderMistakeCardHtml(e) {
+    const sizePill = e.sizeBucket === "big"
+      ? `<span class="pill amber">🔸 大题 · ${escapeHtmlText(e.fineTypeLabel.replace(/^[^\s]+\s*/, ""))}</span>`
+      : `<span class="pill">🔹 小题 · ${escapeHtmlText(e.fineTypeLabel.replace(/^[^\s]+\s*/, ""))}</span>`;
+    const kpPill = `<span class="pill green">🧩 ${escapeHtmlText(e.kpName)}</span>`;
+    const timePill = `<span class="mistake-time-tag">🕒 ${escapeHtmlText(formatMistakeTimeLabel(e.addedAt))}</span>`;
+
+    if (e.source === "exam") {
+      const m = e.raw;
+      const ansHtml =
+        m.kind === "choice" && Array.isArray(m.options)
+          ? `正确答案：${String.fromCharCode(65 + m.answer)}. ${window.MathRender.format(m.options[m.answer])}`
+          : `<div style="white-space:pre-wrap;">参考答案：${window.MathRender.format(m.answer)}</div>`;
+      return `
+        <div class="bank-card">
+          <div class="bank-card-top">
+            <div class="bank-pills">
+              <span class="pill red">${escapeHtmlText(m.reason || "整卷错题")}</span>
+              <span class="pill blue">${escapeHtmlText(m.school || "")} · ${escapeHtmlText(m.examTitle)} · ${escapeHtmlText(m.no)}</span>
+              ${sizePill}
+              ${kpPill}
+              ${timePill}
+            </div>
+            <div class="exam-q-tools-right">
+              <button class="viz-mini-btn" data-viz-em="${e.examIdx}" title="打开本题对应可视化交互插件">🎨 可视化</button>
+              <button class="copy-ai-btn" data-copy-em="${e.examIdx}">📋 复制问 AI</button>
+              <button class="btn-duo btn-outline btn-sm" data-remove-em="${escapeHtmlText(m.id)}">标记已掌握 ✓</button>
+            </div>
+          </div>
+          <div class="bank-q-prompt">${window.MathRender.format(m.prompt)}</div>
+          <div class="bank-answer-box">
+            <div><strong>${ansHtml}</strong></div>
+          </div>
+          ${renderNoteBlockHtml(m.id, "exam", e.examIdx)}
+        </div>
+      `;
+    }
+
+    const q = e.raw;
+    return `
+      <div class="bank-card">
+        <div class="bank-card-top">
+          <div class="bank-pills">
+            <span class="pill red">天梯错题</span>
+            <span class="pill blue">来自关卡 ${escapeHtmlText(e.levelId)}</span>
+            ${sizePill}
+            ${kpPill}
+            ${timePill}
+          </div>
+          <div class="exam-q-tools-right">
+            <button class="viz-mini-btn" data-viz-mistake-lv="${escapeHtmlText(e.levelId)}" title="用可视化插件重温直觉">🎨 可视化</button>
+            <button class="copy-ai-btn" data-copy-lm="${escapeHtmlText(e.id)}">📋 复制问 AI</button>
+            <button class="btn-duo btn-outline btn-sm" data-remove-mistake="${escapeHtmlText(e.id)}">标记已掌握 ✓</button>
+          </div>
+        </div>
+        <div class="bank-q-prompt">${window.MathRender.format(q.prompt)}</div>
+        <div class="bank-answer-box">
+          <div><strong>${formatQuestionAnswerSummary(q)}</strong></div>
+          <div style="margin-top:4px;">解析：${window.MathRender.format(q.explanation)}</div>
+        </div>
+        ${renderNoteBlockHtml(e.id, "ladder", "")}
+      </div>
+    `;
+  }
+
   function renderMistakes() {
     const list = document.getElementById("mistakesList");
     const btn = document.getElementById("startMistakeQuizBtn");
-    const ladderIds = state.mistakes || [];
     const examItems = state.examMistakes || [];
-    btn.disabled = ladderIds.length === 0;
+    const allEntries = buildAllMistakeEntries();
+    syncMistakeFilterDropdowns(allEntries);
 
-    const showLadder = activeMistakeCat === "all" || activeMistakeCat === "ladder";
-    const showExam = activeMistakeCat === "all" || activeMistakeCat === "exam";
+    const q = (mistakeSearchQuery || "").trim().toLowerCase();
+    const filtered = allEntries.filter(e => {
+      if (activeMistakeCat === "ladder" && e.source !== "ladder") return false;
+      if (activeMistakeCat === "exam" && e.source !== "exam") return false;
+      if (mistakeFilterPaper !== "all" && e.paperKey !== mistakeFilterPaper) return false;
+      if (mistakeFilterKp !== "all") {
+        if (mistakeFilterKp.startsWith("grp:")) {
+          if (e.kpGroupId !== mistakeFilterKp.slice(4)) return false;
+        } else if (mistakeFilterKp.startsWith("kp:")) {
+          if (!(e.kpIds || []).includes(mistakeFilterKp.slice(3))) return false;
+        }
+      }
+      if (mistakeFilterSize !== "all") {
+        if (mistakeFilterSize === "small" && e.sizeBucket !== "small") return false;
+        if (mistakeFilterSize === "big" && e.sizeBucket !== "big") return false;
+        if (mistakeFilterSize.startsWith("type:") && e.fineType !== mistakeFilterSize.slice(5)) return false;
+      }
+      if (mistakeFilterTime !== "all" && e.timeBucket !== mistakeFilterTime) return false;
+      if (q && !e.searchHay.includes(q)) return false;
+      return true;
+    });
 
-    const cards = [];
+    lastFilteredLadderMistakeIds = filtered.filter(e => e.source === "ladder").map(e => e.id);
+    const totalLadder = (state.mistakes || []).length;
+    btn.disabled = totalLadder === 0;
+    btn.textContent = lastFilteredLadderMistakeIds.length && lastFilteredLadderMistakeIds.length < totalLadder
+      ? `特训筛选天梯题 (${lastFilteredLadderMistakeIds.length})`
+      : "开始选择题特训";
 
-    if (showExam) {
-      examItems.forEach((m, idx) => {
-        const ansHtml =
-          m.kind === "choice" && Array.isArray(m.options)
-            ? `正确答案：${String.fromCharCode(65 + m.answer)}. ${window.MathRender.format(m.options[m.answer])}`
-            : `<div style="white-space:pre-wrap;">参考答案：${window.MathRender.format(m.answer)}</div>`;
-        cards.push(`
-          <div class="bank-card">
-            <div class="bank-card-top">
-              <div class="bank-pills">
-                <span class="pill red">${m.reason || "整卷错题"}</span>
-                <span class="pill blue">${m.school} · ${m.examTitle} · ${m.no}</span>
-              </div>
-              <div class="exam-q-tools-right">
-                <button class="viz-mini-btn" data-viz-em="${idx}" title="打开本题对应可视化交互插件">🎨 可视化</button>
-                <button class="copy-ai-btn" data-copy-em="${idx}">📋 复制问 AI</button>
-                <button class="btn-duo btn-outline btn-sm" data-remove-em="${m.id}">标记已掌握 ✓</button>
-              </div>
-            </div>
-            <div class="bank-q-prompt">${window.MathRender.format(m.prompt)}</div>
-            <div class="bank-answer-box">
-              <div><strong>${ansHtml}</strong></div>
-            </div>
-            ${renderNoteBlockHtml(m.id, "exam", idx)}
-          </div>
-        `);
-      });
+    const hasActiveFilter = activeMistakeCat !== "all" || mistakeFilterPaper !== "all" || mistakeFilterKp !== "all" || mistakeFilterSize !== "all" || mistakeFilterTime !== "all" || !!q;
+    const cntTextEl = document.getElementById("mistakeFilterCountText");
+    if (cntTextEl) {
+      const bigCnt = filtered.filter(e => e.sizeBucket === "big").length;
+      const smallCnt = filtered.length - bigCnt;
+      cntTextEl.textContent = hasActiveFilter
+        ? `筛选命中 ${filtered.length} / ${allEntries.length} 道错题（小题 ${smallCnt} · 大题 ${bigCnt}）`
+        : `共 ${allEntries.length} 道错题（小题 ${smallCnt} · 大题 ${bigCnt}）`;
     }
+    const resetBtn = document.getElementById("mistakeResetFilterBtn");
+    if (resetBtn) resetBtn.classList.toggle("hidden", !hasActiveFilter);
 
-    if (showLadder) {
-      ladderIds.forEach(qid => {
-        const info = getQuestionById(qid);
-        if (!info) return;
-        const { question: q, levelId } = info;
-        cards.push(`
-          <div class="bank-card">
-            <div class="bank-card-top">
-              <div class="bank-pills">
-                <span class="pill red">天梯错题</span>
-                <span class="pill blue">来自关卡 ${levelId}</span>
-                <span class="pill">${q.tag}</span>
-              </div>
-              <div class="exam-q-tools-right">
-                <button class="viz-mini-btn" data-viz-mistake-lv="${levelId}" title="用可视化插件重温直觉">🎨 可视化</button>
-                <button class="copy-ai-btn" data-copy-lm="${qid}">📋 复制问 AI</button>
-                <button class="btn-duo btn-outline btn-sm" data-remove-mistake="${qid}">标记已掌握 ✓</button>
-              </div>
-            </div>
-            <div class="bank-q-prompt">${window.MathRender.format(q.prompt)}</div>
-            <div class="bank-answer-box">
-              <div><strong>${formatQuestionAnswerSummary(q)}</strong></div>
-              <div style="margin-top:4px;">解析：${window.MathRender.format(q.explanation)}</div>
-            </div>
-            ${renderNoteBlockHtml(qid, "ladder", "")}
-          </div>
-        `);
-      });
-    }
-
-    if (cards.length === 0) {
+    if (filtered.length === 0) {
       list.innerHTML = `
         <div class="bank-card" style="text-align:center;padding:36px;">
-          <div style="font-size:44px;margin-bottom:8px;">🌟</div>
-          <h3>当前分类没有错题！</h3>
-          <p style="color:var(--text-muted);margin-top:6px;">天梯答错、整卷选择题判错会自动收录，大题也可在考场内点「📌 标为错题」加入这里。</p>
+          <div style="font-size:44px;margin-bottom:8px;">${allEntries.length ? "🔍" : "🌟"}</div>
+          <h3>${allEntries.length ? "当前筛选条件下没有匹配的错题" : "当前还没有错题！"}</h3>
+          <p style="color:var(--text-muted);margin-top:6px;">${allEntries.length ? "换个试卷、知识点、题型或时间条件试试，或点上方「↺ 重置筛选」。" : "天梯答错、整卷选择题判错会自动收录，大题也可在考场内点「📌 标为错题」加入这里。"}</p>
         </div>`;
       return;
     }
 
-    list.innerHTML = cards.join("");
+    // 按选定维度分组渲染
+    const groups = new Map();
+    const TIME_GROUP_LABELS = {
+      today: "🕒 今天收录",
+      "7d": "📅 近 7 天收录",
+      "30d": "🗓️ 近 30 天收录",
+      older: "📦 较早收录"
+    };
+    const TIME_GROUP_ORDER = { today: 0, "7d": 1, "30d": 2, older: 3 };
+
+    filtered.forEach(e => {
+      let gKey = "";
+      let gLabel = "";
+      let gOrder = 0;
+      if (mistakeGroupBy === "paper") {
+        gKey = e.paperKey;
+        gLabel = e.paperLabel;
+        gOrder = e.source === "exam" ? 0 : 1;
+      } else if (mistakeGroupBy === "kp") {
+        gKey = e.kpGroupId;
+        gLabel = e.kpGroupLabel;
+      } else if (mistakeGroupBy === "size") {
+        gKey = e.sizeBucket;
+        gLabel = e.sizeBucket === "big" ? "🔸 大题（计算解答 / 证明 / 矩阵填表）" : "🔹 小题（选择 / 判断 / 填空 / 概念配对）";
+        gOrder = e.sizeBucket === "big" ? 0 : 1;
+      } else {
+        gKey = e.timeBucket;
+        gLabel = TIME_GROUP_LABELS[e.timeBucket] || "📦 较早收录";
+        gOrder = TIME_GROUP_ORDER[e.timeBucket] ?? 9;
+      }
+      if (!groups.has(gKey)) groups.set(gKey, { key: gKey, label: gLabel, order: gOrder, items: [] });
+      groups.get(gKey).items.push(e);
+    });
+
+    const sortedGroups = Array.from(groups.values()).sort((a, b) => {
+      if (a.order !== b.order) return a.order - b.order;
+      return b.items.length - a.items.length;
+    });
+
+    list.innerHTML = sortedGroups.map(g => `
+      <div class="mistake-group-block">
+        <div class="mistake-group-head">
+          <span class="mistake-group-title">${escapeHtmlText(g.label)}</span>
+          <span class="pill blue">${g.items.length} 题</span>
+        </div>
+        <div class="mistake-group-items">
+          ${g.items.map(renderMistakeCardHtml).join("")}
+        </div>
+      </div>
+    `).join("");
 
     list.querySelectorAll("[data-remove-mistake]").forEach(b => {
       b.addEventListener("click", () => {
@@ -3487,25 +3966,27 @@
     list.querySelectorAll("[data-copy-em]").forEach(b => {
       b.addEventListener("click", () => {
         const m = examItems[Number(b.dataset.copyEm)];
-        if (m) copyQuestionForAI(`${m.examTitle} · ${m.no}`, m.prompt, m.options);
+        if (m) copyQuestionForAI(`${m.examTitle} · ${m.no}`, m.prompt, m.options, { qid: m.id, source: "exam", examId: m.examId });
       });
     });
 
     list.querySelectorAll("[data-copy-lm]").forEach(b => {
       b.addEventListener("click", () => {
         const info = getQuestionById(b.dataset.copyLm);
-        if (info) copyQuestionForAI(`关卡 ${info.levelId}`, info.question.prompt, info.question.options);
+        if (info) copyQuestionForAI(`关卡 ${info.levelId}`, info.question.prompt, info.question.options, { qid: info.question.id, source: "ladder", levelId: info.levelId, tag: info.question.tag });
       });
     });
 
-    // 错题本内联笔记：写笔记 / 编辑笔记
-    list.querySelectorAll("[data-edit-ladder-note]").forEach(b => {
+    // 错题本内联 AI 记忆 / 答疑入口（自动注入「错题与记忆库视图」系统提示词）
+    list.querySelectorAll("[data-open-tutor-ladder]").forEach(b => {
       b.addEventListener("click", () => {
-        const qid = b.dataset.editLadderNote;
+        const qid = b.dataset.openTutorLadder;
         const info = getQuestionById(qid);
-        if (!info) return;
+        if (!info || !MEM_UI) return;
         window.DuoSound.click();
-        openNoteModal(qid, buildLadderNoteMeta(info.question, info.levelId), {
+        MEM_UI.openTutorForQuestion(buildTutorContextForLadder(info.question, info.levelId), {
+          viewKind: "review",
+          spoilerFree: false,
           onChanged: () => {
             renderMistakes();
             refreshNotesUI();
@@ -3514,12 +3995,14 @@
       });
     });
 
-    list.querySelectorAll("[data-edit-exam-note]").forEach(b => {
+    list.querySelectorAll("[data-open-tutor-exam]").forEach(b => {
       b.addEventListener("click", () => {
-        const m = (state.examMistakes || [])[Number(b.dataset.editExamNote)];
-        if (!m) return;
+        const m = (state.examMistakes || [])[Number(b.dataset.openTutorExam)];
+        if (!m || !MEM_UI) return;
         window.DuoSound.click();
-        openNoteModal(m.id, buildExamMistakeNoteMeta(m), {
+        MEM_UI.openTutorForQuestion(buildTutorContextForExamMistake(m), {
+          viewKind: "review",
+          spoilerFree: false,
           onChanged: () => {
             renderMistakes();
             refreshNotesUI();
@@ -3698,6 +4181,16 @@
     }
     syncLessonStarBtn();
     syncLessonNoteBtn();
+
+    // 防剧透轻量版：解析本题双维度标签（kpIds + patternTags），默认折叠展示同类避坑记忆胶囊
+    const qTags = TAGS_ENGINE
+      ? TAGS_ENGINE.resolveLinalgTags({ source: "ladder", levelId: qLevelId, kpId, ...q })
+      : { kpIds: kpId ? [kpId] : [], patternTags: [] };
+    session.currentTags = qTags;
+    session.lastWrongChoiceText = "";
+    if (MEM_UI) {
+      MEM_UI.renderLessonRecall(q, qTags, { autoExpand: false });
+    }
 
     // 同步当前题目的可视化插件状态（默认收起，若已展开则无缝刷新为本题画布与 Demo）
     const vizDrawer = document.getElementById("qVizDrawer");
@@ -4022,6 +4515,30 @@
 
     fbLeft.classList.remove("hidden");
 
+    // 采集客观学情信号到 AI Memory 引擎（错选干扰项、连对毕业联动）
+    let gradNotice = [];
+    if (MEM_ENGINE && session.currentTags) {
+      let pickedText = "";
+      if (!isCorrect) {
+        if (q.type === "choice" && Array.isArray(q.options) && q.options[session.currentAnswer] != null) {
+          pickedText = `${String.fromCharCode(65 + session.currentAnswer)}. ${q.options[session.currentAnswer]}`;
+        } else if (q.type === "truefalse") {
+          pickedText = session.currentAnswer ? "正确（成立）" : "错误（不成立）";
+        } else if (q.type === "numeric") {
+          pickedText = String(session.currentAnswer || "");
+        }
+        session.lastWrongChoiceText = pickedText;
+      }
+      const recRes = MEM_ENGINE.recordAttempt(state, {
+        qid: q.id,
+        kpIds: session.currentTags.kpIds,
+        patternTags: session.currentTags.patternTags,
+        isCorrect,
+        pickedText
+      });
+      gradNotice = (recRes && recRes.readyToGraduate) || [];
+    }
+
     if (isCorrect) {
       window.DuoSound.correct();
       footer.classList.add("is-correct");
@@ -4061,6 +4578,9 @@
       }
 
       session.queue.shift();
+      if (gradNotice.length) {
+        showToast(`🎉 避坑记忆「${gradNotice[0].summary.slice(0, 18)}…」已连对 3 题，可去 AI 记忆库标记毕业！`);
+      }
       actionBtn.textContent = session.queue.length
         ? "继续 →"
         : session.meta && session.meta.isDiagnostic
@@ -4080,6 +4600,17 @@
       session.wrongIds.add(q.id);
       if (!state.mistakes.includes(q.id)) {
         state.mistakes.push(q.id);
+      }
+      state.mistakeMeta = state.mistakeMeta || {};
+      const prevM = state.mistakeMeta[q.id] || { wrongCount: 0 };
+      state.mistakeMeta[q.id] = { addedAt: Date.now(), wrongCount: (prevM.wrongCount || 0) + 1 };
+
+      // 答错时：若命中同类历史 Memory，自动温和展开提醒防重踩！
+      if (MEM_UI && session.currentTags) {
+        MEM_UI.renderLessonRecall(q, session.currentTags, {
+          autoExpand: true,
+          triggerReason: "wrong"
+        });
       }
 
       if (session.meta && session.meta.isDiagnostic) {
@@ -4299,6 +4830,40 @@
       showToast(state.freeExplore ? "🔓 已开启自由跳关模式，全部 46 个关卡（含备考快车道）已解锁！" : "🔒 已恢复天梯顺序闯关模式");
     });
 
+    // 界面视觉主题切换：静雅学术（默认） vs 经典多邻国彩色（双学科 + 桌面/手机顶栏完全同步）
+    const THEME_KEY = "linalg_ui_theme";
+    const applyUiTheme = mode => {
+      const isClassic = mode === "classic";
+      document.body.classList.toggle("theme-calm", !isClassic);
+      ["themeToggleBtn", "maThemeToggleBtn"].forEach(id => {
+        const tBtn = document.getElementById(id);
+        if (tBtn) {
+          tBtn.textContent = isClassic ? "🎮 经典风" : "🎨 静雅风";
+          tBtn.title = isClassic ? "当前：经典彩色风（点击切换为静雅学术风）" : "当前：静雅学术风（点击切换为经典彩色风）";
+        }
+      });
+      ["linalgMobThemeBtn", "mathanMobThemeBtn"].forEach(id => {
+        const mBtn = document.getElementById(id);
+        if (mBtn) {
+          mBtn.textContent = isClassic ? "🎮" : "🎨";
+          mBtn.title = isClassic ? "当前：经典彩色风（点此切回静雅学术风）" : "当前：静雅学术风（点此切回经典彩色风）";
+        }
+      });
+    };
+    const toggleUiTheme = () => {
+      window.DuoSound.click();
+      const next = document.body.classList.contains("theme-calm") ? "classic" : "calm";
+      try { localStorage.setItem(THEME_KEY, next); } catch {}
+      applyUiTheme(next);
+      showToast(next === "calm" ? "🎨 已切换为「静雅学术风」（Notion / Brilliant 质感）" : "🎮 已切换回「经典多邻国彩色风」");
+    };
+    const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY) || "calm"; } catch { return "calm"; } })();
+    applyUiTheme(savedTheme);
+    ["themeToggleBtn", "maThemeToggleBtn", "linalgMobThemeBtn", "mathanMobThemeBtn"].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener("click", toggleUiTheme);
+    });
+
     document.getElementById("soundToggleBtn").addEventListener("click", () => {
       state.soundEnabled = !state.soundEnabled;
       saveState();
@@ -4381,7 +4946,18 @@
 
     document.getElementById("qHintBtn").addEventListener("click", () => {
       window.DuoSound.click();
-      document.getElementById("qHintDrawer").classList.toggle("hidden");
+      const drawer = document.getElementById("qHintDrawer");
+      const willOpen = drawer.classList.contains("hidden");
+      drawer.classList.toggle("hidden");
+      if (willOpen && session && session.queue[0]) {
+        if (MEM_ENGINE && session.currentTags) {
+          MEM_ENGINE.recordHintOpened(state, session.currentTags.kpIds);
+          saveState();
+        }
+        if (MEM_UI && session.currentTags) {
+          MEM_UI.renderLessonRecall(session.queue[0], session.currentTags, { autoExpand: true });
+        }
+      }
     });
 
     const qVizBtn = document.getElementById("qVizBtn");
@@ -4435,6 +5011,25 @@
     // 键盘快捷键（1-4 / A-D 选择，T/F 判断，H 大肥鱼提示，S 收藏必看，Enter 提交/继续，Esc 关闭弹窗）
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
+        if (MEM_UI && MEM_UI.hasOpenModal()) {
+          const cfgEl = document.getElementById("aiConfigModal");
+          const compEl = document.getElementById("aiCompanionModal");
+          const editEl = document.getElementById("memoryEditModal");
+          if (cfgEl && !cfgEl.classList.contains("hidden")) {
+            MEM_UI.closeAiConfigModal();
+            return;
+          }
+          if (compEl && !compEl.classList.contains("hidden")) {
+            MEM_UI.closeCompanionModal();
+            return;
+          }
+          if (editEl && !editEl.classList.contains("hidden")) {
+            MEM_UI.closeMemoryEditModal();
+            return;
+          }
+          MEM_UI.closeTutorModal();
+          return;
+        }
         const noteM = document.getElementById("noteModal");
         if (noteM && !noteM.classList.contains("hidden")) {
           closeNoteModal();
@@ -4452,6 +5047,7 @@
         return;
       }
 
+      if (MEM_UI && MEM_UI.hasOpenModal()) return;
       const noteModalEl = document.getElementById("noteModal");
       if (noteModalEl && !noteModalEl.classList.contains("hidden")) return;
 
@@ -4515,20 +5111,44 @@
       });
     }
 
-    // 答题界面：给当前题目写笔记
-    const lessonNoteBtn = document.getElementById("lessonNoteBtn");
-    if (lessonNoteBtn) {
-      lessonNoteBtn.addEventListener("click", () => {
-        if (!session || !session.queue[0]) return;
-        const q = session.queue[0];
-        window.DuoSound.click();
-        const lvId = q._diagLevelId || session.levelId || (getQuestionById(q.id) || {}).levelId;
+    // 答题界面：打开大肥鱼 AI 答疑与记忆抽屉
+    const openCurrentLessonTutor = () => {
+      if (!session || !session.queue[0]) return;
+      const q = session.queue[0];
+      const lvId = q._diagLevelId || session.levelId || (getQuestionById(q.id) || {}).levelId;
+      if (MEM_UI) {
+        MEM_UI.openTutorForQuestion(
+          buildTutorContextForLadder(q, lvId, {
+            userWrongChoice: session.lastWrongChoiceText || ""
+          }),
+          {
+            viewKind: "ladder",
+            spoilerFree: session.phase === "answering",
+            onChanged: () => {
+              syncLessonNoteBtn();
+              refreshNotesUI();
+              if (session && session.queue[0] && session.currentTags) {
+                MEM_UI.renderLessonRecall(session.queue[0], session.currentTags, {
+                  autoExpand: session.phase !== "answering"
+                });
+              }
+            }
+          }
+        );
+      } else {
         openNoteModal(q.id, buildLadderNoteMeta(q, lvId), {
           onChanged: () => {
             syncLessonNoteBtn();
             refreshNotesUI();
           }
         });
+      }
+    };
+    const lessonNoteBtn = document.getElementById("lessonNoteBtn");
+    if (lessonNoteBtn) {
+      lessonNoteBtn.addEventListener("click", () => {
+        window.DuoSound.click();
+        openCurrentLessonTutor();
       });
     }
 
@@ -4719,9 +5339,10 @@
       });
     }
 
-    // 错题特训与错题本导出/导入
+    // 错题特训（优先按当前筛选结果里的天梯题开练）与错题本导出/导入
     document.getElementById("startMistakeQuizBtn").addEventListener("click", () => {
-      const qs = state.mistakes.map(id => getQuestionById(id)?.question).filter(Boolean).slice(0, 6);
+      const pool = lastFilteredLadderMistakeIds.length ? lastFilteredLadderMistakeIds : (state.mistakes || []);
+      const qs = pool.map(id => getQuestionById(id)?.question).filter(Boolean).slice(0, 6);
       if (qs.length) {
         startLesson(null, qs, { id: "错题特训", title: "薄弱知识点强化" });
       }
@@ -4774,27 +5395,68 @@
       });
     }
 
-    // 答题界面的复制问 AI 按钮
+    // 答题界面的复制问 AI 按钮（自动携带历史记忆与错选上下文）
     const lessonCopyBtn = document.getElementById("lessonCopyAiBtn");
     if (lessonCopyBtn) {
       lessonCopyBtn.addEventListener("click", () => {
         if (!session || !session.queue[0]) return;
         const q = session.queue[0];
+        const lvId = q._diagLevelId || session.levelId || (getQuestionById(q.id) || {}).levelId;
         const src = session.meta ? `${session.meta.id} ${session.meta.title}` : "矩阵之下闯关";
-        copyQuestionForAI(src, q.prompt, q.options);
+        copyQuestionForAI(src, q.prompt, q.options, {
+          qid: q.id,
+          source: "ladder",
+          levelId: lvId,
+          tag: q.tag || "",
+          userWrongChoice: session.lastWrongChoiceText || ""
+        });
       });
     }
 
-    // 错题本分类筛选
+    // 错题本多维度分类筛选与分组
     document.querySelectorAll("#mistakeFilterTabs .exam-tab").forEach(btn => {
       btn.addEventListener("click", () => {
         window.DuoSound.click();
-        document.querySelectorAll("#mistakeFilterTabs .exam-tab").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
         activeMistakeCat = btn.dataset.mCat;
         renderMistakes();
       });
     });
+    const mSearch = document.getElementById("mistakeSearchInput");
+    if (mSearch) {
+      mSearch.addEventListener("input", () => {
+        mistakeSearchQuery = mSearch.value || "";
+        renderMistakes();
+      });
+    }
+    const mPaper = document.getElementById("mistakeFilterPaper");
+    if (mPaper) mPaper.addEventListener("change", () => { mistakeFilterPaper = mPaper.value; renderMistakes(); });
+    const mKp = document.getElementById("mistakeFilterKp");
+    if (mKp) mKp.addEventListener("change", () => { mistakeFilterKp = mKp.value; renderMistakes(); });
+    const mSize = document.getElementById("mistakeFilterSize");
+    if (mSize) mSize.addEventListener("change", () => { mistakeFilterSize = mSize.value; renderMistakes(); });
+    const mTime = document.getElementById("mistakeFilterTime");
+    if (mTime) mTime.addEventListener("change", () => { mistakeFilterTime = mTime.value; renderMistakes(); });
+    document.querySelectorAll("#mistakeGroupSwitch .m-grp-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        window.DuoSound.click();
+        mistakeGroupBy = btn.dataset.mGroup;
+        renderMistakes();
+      });
+    });
+    const mReset = document.getElementById("mistakeResetFilterBtn");
+    if (mReset) {
+      mReset.addEventListener("click", () => {
+        window.DuoSound.click();
+        activeMistakeCat = "all";
+        mistakeFilterPaper = "all";
+        mistakeFilterKp = "all";
+        mistakeFilterSize = "all";
+        mistakeFilterTime = "all";
+        mistakeSearchQuery = "";
+        if (mSearch) mSearch.value = "";
+        renderMistakes();
+      });
+    }
 
     // 考前简评弹窗控制
     document.getElementById("ebCloseBtn").addEventListener("click", () => {
@@ -4897,7 +5559,51 @@
     document.querySelectorAll("[data-survey-link]").forEach(a => {
       a.addEventListener("click", () => window.DuoSound.click());
     });
+    // 初始化 AI 记忆库与大肥鱼 BYOK 伴学 UI 控制器
+    if (MEM_UI) {
+      MEM_UI.init({
+        getState: () => state,
+        saveState,
+        showToast,
+        openLevelPreview,
+        openExamBrief,
+        switchView,
+        resolveQuestionContextById,
+        openLessonTutor: openCurrentLessonTutor,
+        onMemoryChanged: () => {
+          syncLessonNoteBtn();
+          if (document.getElementById("view-mistakes").classList.contains("active")) renderMistakes();
+          if (document.getElementById("view-bank").classList.contains("active")) renderBank();
+        }
+      });
+    }
   }
+
+  // 供《大邮数学集》数学分析模块（分析之下）复用的桥接：仅暴露吉祥物渲染 / 音效同步 / 临时弹层收起，不改变线代任何状态与存档
+  window.LinalgApp = {
+    renderMascot,
+    syncSound() {
+      if (window.DuoSound) window.DuoSound.setEnabled(state.soundEnabled);
+    },
+    closeTransient() {
+      if (MEM_UI) MEM_UI.closeAllModals();
+      [
+        "onboardingModal", "levelPreviewModal", "guidebookModal", "celebrationModal", "noteModal",
+        "examOverlay", "examBriefModal", "diagnosticModal", "cheatsheetModal", "mistakeExportModal",
+        "surveyModal", "vizDemoModal", "lessonOverlay"
+      ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
+      if (examTimerHandle) {
+        clearInterval(examTimerHandle);
+        examTimerHandle = null;
+      }
+      session = null;
+      examSession = null;
+      noteModalCtx = null;
+    }
+  };
 
   // 启动！
   syncDiscoveredFromCompletedLevels();

@@ -46,7 +46,15 @@ window.MathRender = (function () {
     '.m-bigop-op { font-size: 1.45em; line-height: 0.95; }',
     '.m-sup { font-size: 0.7em; line-height: 0; vertical-align: super; }',
     '.m-sub { font-size: 0.7em; line-height: 0; vertical-align: sub; }',
-    '.m-blank { display: inline-block; width: 3.4em; height: 1em; border-bottom: 1.3px solid currentColor; vertical-align: -0.12em; margin: 0 0.15em; }'
+    '.m-blank { display: inline-block; width: 3.4em; height: 1em; border-bottom: 1.3px solid currentColor; vertical-align: -0.12em; margin: 0 0.15em; }',
+    '.m-latex-inline { font-family: ' + MATH_FONT + '; font-size: 1.04em; }',
+    '.m-xarrow { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.35em; line-height: 1.05; font-family: ' + MATH_FONT + '; }',
+    '.m-xarrow-top, .m-xarrow-bot { font-size: 0.72em; white-space: nowrap; padding: 0 0.25em; }',
+    '.m-xarrow-line { font-size: 1.15em; letter-spacing: -0.05em; line-height: 0.85; }',
+    '.m-overline { text-decoration: overline; }',
+    '.m-mat-brk-l { width: 0.32em; min-width: 4px; border-left: 1.5px solid currentColor; border-top: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; margin: 0.04em 0; }',
+    '.m-mat-brk-r { width: 0.32em; min-width: 4px; border-right: 1.5px solid currentColor; border-top: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; margin: 0.04em 0; }',
+    '.m-det-dbar { width: 3px; border-left: 1.2px solid currentColor; border-right: 1.2px solid currentColor; margin: 0.04em 0; }'
   ].join('\n');
 
   const RE_LETTER = /^[A-Za-z]$/;
@@ -395,5 +403,462 @@ window.MathRender = (function () {
     return Math.abs(u - t) < 1e-4;
   }
 
-  return { format, parseNumeric, isNumericEqual, CSS };
+  // ==================== 离线 LaTeX 公式渲染器（供 AI 回复里的 $$...$$ / $...$ / \begin{pmatrix} / \xrightarrow 等使用） ====================
+  const LATEX_SYMBOLS = {
+    alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", varepsilon: "ε",
+    zeta: "ζ", eta: "η", theta: "θ", vartheta: "ϑ", iota: "ι", kappa: "κ",
+    lambda: "λ", mu: "μ", nu: "ν", xi: "ξ", pi: "π", varpi: "ϖ", rho: "ρ",
+    varrho: "ϱ", sigma: "σ", varsigma: "ς", tau: "τ", upsilon: "υ", phi: "φ",
+    varphi: "φ", chi: "χ", psi: "ψ", omega: "ω",
+    Gamma: "Γ", Delta: "Δ", Theta: "Θ", Lambda: "Λ", Xi: "Ξ", Pi: "Π",
+    Sigma: "Σ", Upsilon: "Υ", Phi: "Φ", Psi: "Ψ", Omega: "Ω",
+    to: " → ", rightarrow: " → ", longrightarrow: " ⟶ ", leftarrow: " ← ",
+    longleftarrow: " ⟵ ", leftrightarrow: " ↔ ", longleftrightarrow: " ⟷ ",
+    Rightarrow: " ⇒ ", implies: " ⇒ ", Leftarrow: " ⇐ ", Leftrightarrow: " ⇔ ",
+    iff: " ⇔ ", mapsto: " ↦ ", longmapsto: " ⟼ ",
+    le: " ≤ ", leq: " ≤ ", ge: " ≥ ", geq: " ≥ ", ne: " ≠ ", neq: " ≠ ",
+    approx: " ≈ ", equiv: " ≡ ", sim: " ∼ ", simeq: " ≃ ", cong: " ≅ ",
+    propto: " ∝ ", ll: " ≪ ", gg: " ≫ ",
+    in: " ∈ ", notin: " ∉ ", ni: " ∋ ", subset: " ⊂ ", subseteq: " ⊆ ",
+    supset: " ⊃ ", supseteq: " ⊇ ", cup: " ∪ ", cap: " ∩ ", setminus: " ∖ ",
+    emptyset: "∅", varnothing: "∅", forall: "∀", exists: "∃", nexists: "∄",
+    neg: "¬", land: " ∧ ", lor: " ∨ ",
+    times: " × ", cdot: " · ", pm: " ± ", mp: " ∓ ", div: " ÷ ", ast: "∗",
+    star: "⋆", circ: " ∘ ", bullet: "•", oplus: " ⊕ ", otimes: " ⊗ ",
+    perp: " ⊥ ", parallel: " ∥ ", angle: "∠", triangle: "△",
+    infty: "∞", partial: "∂", nabla: "∇", prime: "′",
+    dots: "…", ldots: "…", cdots: "⋯", vdots: "⋮", ddots: "⋱",
+    sum: "∑", prod: "∏", int: "∫", iint: "∬", iiint: "∭", oint: "∮",
+    langle: "⟨", rangle: "⟩", lfloor: "⌊", rfloor: "⌋", lceil: "⌈", rceil: "⌉",
+    mid: " | ", colon: ":",
+    lim: "lim", det: "det", dim: "dim", ker: "ker", rank: "rank", tr: "tr",
+    span: "span", diag: "diag", exp: "exp", ln: "ln", log: "log",
+    sin: "sin", cos: "cos", tan: "tan", cot: "cot", sec: "sec", csc: "csc",
+    arcsin: "arcsin", arccos: "arccos", arctan: "arctan",
+    max: "max", min: "min", sup: "sup", inf: "inf", arg: "arg", deg: "deg", gcd: "gcd",
+    top: "ᵀ", bot: "⊥", ell: "ℓ", hbar: "ℏ", Re: "Re", Im: "Im",
+    because: "∵", therefore: "∴"
+  };
+
+  const BLACKBOARD_MAP = { R: "ℝ", C: "ℂ", N: "ℕ", Z: "ℤ", Q: "ℚ", F: "𝔽", K: "𝕂", P: "ℙ", E: "𝔼" };
+
+  function skipLatexSpaces(s, pos) {
+    while (pos < s.length && (s[pos] === " " || s[pos] === "\t" || s[pos] === "\n")) pos++;
+    return pos;
+  }
+
+  function readLatexGroup(s, pos) {
+    pos = skipLatexSpaces(s, pos);
+    if (pos >= s.length) return { content: "", next: pos };
+    if (s[pos] === "{") {
+      let depth = 0;
+      let i = pos;
+      for (; i < s.length; i++) {
+        if (s[i] === "\\" && i + 1 < s.length) { i++; continue; }
+        if (s[i] === "{") depth++;
+        else if (s[i] === "}") {
+          depth--;
+          if (depth === 0) return { content: s.slice(pos + 1, i), next: i + 1 };
+        }
+      }
+      return { content: s.slice(pos + 1), next: s.length };
+    }
+    if (s[pos] === "\\") {
+      let j = pos + 1;
+      if (j < s.length && /[A-Za-z]/.test(s[j])) {
+        while (j < s.length && /[A-Za-z]/.test(s[j])) j++;
+      } else if (j < s.length) {
+        j++;
+      }
+      return { content: s.slice(pos, j), next: j };
+    }
+    return { content: s[pos], next: pos + 1 };
+  }
+
+  function readLatexOptional(s, pos) {
+    const start = skipLatexSpaces(s, pos);
+    if (s[start] !== "[") return { content: null, next: pos };
+    let depth = 0;
+    for (let i = start; i < s.length; i++) {
+      if (s[i] === "\\" && i + 1 < s.length) { i++; continue; }
+      if (s[i] === "[") depth++;
+      else if (s[i] === "]") {
+        depth--;
+        if (depth === 0) return { content: s.slice(start + 1, i), next: i + 1 };
+      }
+    }
+    return { content: null, next: pos };
+  }
+
+  function findEnvEnd(s, startPos, envName) {
+    const beginTag = "\\begin{" + envName + "}";
+    const endTag = "\\end{" + envName + "}";
+    let depth = 1;
+    let pos = startPos;
+    while (pos < s.length) {
+      const nb = s.indexOf(beginTag, pos);
+      const ne = s.indexOf(endTag, pos);
+      if (ne === -1) return { inner: s.slice(startPos), next: s.length };
+      if (nb !== -1 && nb < ne) {
+        depth++;
+        pos = nb + beginTag.length;
+      } else {
+        depth--;
+        if (depth === 0) return { inner: s.slice(startPos, ne), next: ne + endTag.length };
+        pos = ne + endTag.length;
+      }
+    }
+    return { inner: s.slice(startPos), next: s.length };
+  }
+
+  function splitLatexRows(body) {
+    const rows = [];
+    let cur = "";
+    let depth = 0;
+    let envDepth = 0;
+    for (let i = 0; i < body.length; i++) {
+      if (body.startsWith("\\begin{", i)) { envDepth++; cur += "\\begin{"; i += 6; continue; }
+      if (body.startsWith("\\end{", i)) { if (envDepth > 0) envDepth--; cur += "\\end{"; i += 4; continue; }
+      if (body[i] === "{") { depth++; cur += "{"; continue; }
+      if (body[i] === "}") { if (depth > 0) depth--; cur += "}"; continue; }
+      if (depth === 0 && envDepth === 0 && body[i] === "\\" && body[i + 1] === "\\") {
+        rows.push(cur.trim());
+        cur = "";
+        i++;
+        // 跳过可选行距参数如 \\[4pt]
+        const opt = readLatexOptional(body, i + 1);
+        if (opt.content !== null) i = opt.next - 1;
+        continue;
+      }
+      cur += body[i];
+    }
+    if (cur.trim()) rows.push(cur.trim());
+    return rows;
+  }
+
+  function splitLatexCols(row) {
+    const cols = [];
+    let cur = "";
+    let depth = 0;
+    let envDepth = 0;
+    for (let i = 0; i < row.length; i++) {
+      if (row.startsWith("\\begin{", i)) { envDepth++; cur += "\\begin{"; i += 6; continue; }
+      if (row.startsWith("\\end{", i)) { if (envDepth > 0) envDepth--; cur += "\\end{"; i += 4; continue; }
+      if (row[i] === "\\" && row[i + 1] === "&") { cur += "\\&"; i++; continue; }
+      if (row[i] === "{") { depth++; cur += "{"; continue; }
+      if (row[i] === "}") { if (depth > 0) depth--; cur += "}"; continue; }
+      if (depth === 0 && envDepth === 0 && row[i] === "&") {
+        cols.push(cur.trim());
+        cur = "";
+        continue;
+      }
+      cur += row[i];
+    }
+    cols.push(cur.trim());
+    return cols;
+  }
+
+  function renderLatexEnv(envName, rawInner) {
+    let body = rawInner;
+    const augAfter = new Set();
+    if (envName === "array") {
+      const colSpec = readLatexGroup(body, 0);
+      if (colSpec.next > 0) {
+        body = body.slice(colSpec.next);
+        let colIdx = -1;
+        for (const ch of colSpec.content) {
+          if (/[lcr]/.test(ch)) colIdx++;
+          else if (ch === "|" && colIdx >= 0) augAfter.add(colIdx);
+        }
+      }
+    }
+
+    const rows = splitLatexRows(body).map(splitLatexCols);
+    if (!rows.length) return "";
+
+    if (envName === "cases" || envName === "dcases") {
+      const rowsHtml = rows.map(cols => {
+        if (cols.length > 1) {
+          return '<span class="m-cases-row"><span class="m-cases-cols" style="grid-template-columns:repeat(' + cols.length + ',auto)">'
+            + cols.map(c => "<span>" + renderLatex(c) + "</span>").join("")
+            + "</span></span>";
+        }
+        return '<span class="m-cases-row">' + renderLatex(cols[0] || "") + "</span>";
+      }).join("");
+      return '<span class="m-cases">' + SVG_BRACE_L + '<span class="m-cases-rows">' + rowsHtml + "</span></span>";
+    }
+
+    if (envName === "aligned" || envName === "align" || envName === "align*" || envName === "split" || envName === "gather" || envName === "gather*") {
+      const nCols = rows.reduce((m, r) => Math.max(m, r.length), 0);
+      let cellsHtml = "";
+      rows.forEach(r => {
+        for (let c = 0; c < nCols; c++) {
+          const side = nCols === 1 ? "m-aligned-l" : (c % 2 === 0 ? "m-aligned-r" : "m-aligned-l");
+          cellsHtml += '<span class="' + side + '">' + renderLatex(r[c] || "") + "</span>";
+        }
+      });
+      return '<span class="m-aligned" style="grid-template-columns:repeat(' + nCols + ',auto)">' + cellsHtml + "</span>";
+    }
+
+    // 各类矩阵 / 行列式 / 增广阵
+    const nCols = rows.reduce((m, r) => Math.max(m, r.length), 0);
+    const colTracks = [];
+    for (let c = 0; c < nCols; c++) {
+      colTracks.push("auto");
+      if (augAfter.has(c) && c < nCols - 1) colTracks.push("auto");
+    }
+    let cellsHtml = "";
+    rows.forEach(r => {
+      for (let c = 0; c < nCols; c++) {
+        cellsHtml += '<span class="m-mat-cell">' + renderLatex(r[c] || "") + "</span>";
+        if (augAfter.has(c) && c < nCols - 1) cellsHtml += '<span class="m-mat-aug"></span>';
+      }
+    });
+    const grid = '<span class="m-mat-grid" style="grid-template-columns:' + colTracks.join(" ") + '">' + cellsHtml + "</span>";
+
+    if (envName === "vmatrix") {
+      return '<span class="m-det"><span class="m-det-bar"></span>' + grid + '<span class="m-det-bar"></span></span>';
+    }
+    if (envName === "Vmatrix") {
+      return '<span class="m-det"><span class="m-det-dbar"></span>' + grid + '<span class="m-det-dbar"></span></span>';
+    }
+    if (envName === "bmatrix") {
+      return '<span class="m-mat"><span class="m-mat-brk-l"></span>' + grid + '<span class="m-mat-brk-r"></span></span>';
+    }
+    if (envName === "Bmatrix") {
+      return '<span class="m-mat">' + SVG_BRACE_L + grid + '<span style="transform:scaleX(-1);display:inline-flex;">' + SVG_BRACE_L + "</span></span>";
+    }
+    if (envName === "matrix" || envName === "smallmatrix") {
+      return '<span class="m-mat"><span></span>' + grid + "<span></span></span>";
+    }
+    // pmatrix / array 默认圆括号矩阵
+    return '<span class="m-mat">' + SVG_PAREN_L + grid + SVG_PAREN_R + "</span>";
+  }
+
+  function renderLatex(expr) {
+    if (!expr) return "";
+    const s = String(expr).replace(/\r\n?/g, "\n").trim();
+    let out = "";
+    let i = 0;
+    const n = s.length;
+
+    while (i < n) {
+      const ch = s[i];
+
+      if (ch === "\\") {
+        // 环境 \begin{...}...\end{...}
+        if (s.startsWith("\\begin{", i)) {
+          const envG = readLatexGroup(s, i + 6);
+          const envName = envG.content.trim();
+          const bodyRes = findEnvEnd(s, envG.next, envName);
+          out += renderLatexEnv(envName, bodyRes.inner);
+          i = bodyRes.next;
+          continue;
+        }
+
+        // 转义单字符命令
+        const nextCh = s[i + 1];
+        if (nextCh && !/[A-Za-z]/.test(nextCh)) {
+          if (nextCh === "{" || nextCh === "}" || nextCh === "%" || nextCh === "_" || nextCh === "&" || nextCh === "#" || nextCh === "$") {
+            out += escapeHtml(nextCh);
+          } else if (nextCh === "|") {
+            out += "‖";
+          } else if (nextCh === "\\" ) {
+            out += "<br/>";
+          } else if (nextCh === ";" || nextCh === ":" || nextCh === " ") {
+            out += "&ensp;";
+          } else if (nextCh === ",") {
+            out += "&thinsp;";
+          } else if (nextCh === "!") {
+            // 负间距忽略
+          } else {
+            out += escapeHtml(nextCh);
+          }
+          i += 2;
+          continue;
+        }
+
+        // 读取字母命令名
+        let j = i + 1;
+        while (j < n && /[A-Za-z]/.test(s[j])) j++;
+        const cmd = s.slice(i + 1, j);
+        i = j;
+
+        if (!cmd) continue;
+
+        if (cmd === "frac" || cmd === "dfrac" || cmd === "tfrac") {
+          const num = readLatexGroup(s, i);
+          const den = readLatexGroup(s, num.next);
+          out += '<span class="m-frac"><span class="m-frac-num">' + renderLatex(num.content) + '</span><span class="m-frac-den">' + renderLatex(den.content) + "</span></span>";
+          i = den.next;
+          continue;
+        }
+        if (cmd === "sqrt") {
+          const opt = readLatexOptional(s, i);
+          const body = readLatexGroup(s, opt.next);
+          const rootSup = opt.content ? '<span class="m-sup" style="margin-right:1px;">' + renderLatex(opt.content) + "</span>" : "";
+          out += rootSup + '<span class="m-sqrt">' + SVG_SQRT + '<span class="m-sqrt-body">' + renderLatex(body.content) + "</span></span>";
+          i = body.next;
+          continue;
+        }
+        if (cmd === "boxed") {
+          const g = readLatexGroup(s, i);
+          out += '<span class="m-boxed">' + renderLatex(g.content) + "</span>";
+          i = g.next;
+          continue;
+        }
+        if (cmd === "xrightarrow" || cmd === "xleftarrow" || cmd === "xRightarrow" || cmd === "xleftrightarrow") {
+          const bot = readLatexOptional(s, i);
+          const top = readLatexGroup(s, bot.next);
+          const arrowChar = cmd === "xleftarrow" ? "⟵" : cmd === "xRightarrow" ? "⟹" : cmd === "xleftrightarrow" ? "⟷" : "⟶";
+          out += '<span class="m-xarrow">'
+            + (top.content ? '<span class="m-xarrow-top">' + renderLatex(top.content) + "</span>" : "")
+            + '<span class="m-xarrow-line">' + arrowChar + "</span>"
+            + (bot.content ? '<span class="m-xarrow-bot">' + renderLatex(bot.content) + "</span>" : "")
+            + "</span>";
+          i = top.next;
+          continue;
+        }
+        if (cmd === "overset" || cmd === "stackrel") {
+          const top = readLatexGroup(s, i);
+          const base = readLatexGroup(s, top.next);
+          out += '<span class="m-xarrow"><span class="m-xarrow-top">' + renderLatex(top.content) + '</span><span class="m-xarrow-line">' + renderLatex(base.content) + "</span></span>";
+          i = base.next;
+          continue;
+        }
+        if (cmd === "underset") {
+          const bot = readLatexGroup(s, i);
+          const base = readLatexGroup(s, bot.next);
+          out += '<span class="m-xarrow"><span class="m-xarrow-line">' + renderLatex(base.content) + '</span><span class="m-xarrow-bot">' + renderLatex(bot.content) + "</span></span>";
+          i = base.next;
+          continue;
+        }
+        if (cmd === "text" || cmd === "textrm" || cmd === "mathrm" || cmd === "operatorname" || cmd === "mbox") {
+          const g = readLatexGroup(s, i);
+          out += '<span style="font-style:normal;">' + escapeHtml(g.content) + "</span>";
+          i = g.next;
+          continue;
+        }
+        if (cmd === "mathbf" || cmd === "textbf" || cmd === "boldsymbol" || cmd === "bm") {
+          const g = readLatexGroup(s, i);
+          out += "<strong>" + renderLatex(g.content) + "</strong>";
+          i = g.next;
+          continue;
+        }
+        if (cmd === "mathbb") {
+          const g = readLatexGroup(s, i);
+          const key = g.content.trim();
+          out += BLACKBOARD_MAP[key] || escapeHtml(key);
+          i = g.next;
+          continue;
+        }
+        if (cmd === "mathcal" || cmd === "mathfrak") {
+          const g = readLatexGroup(s, i);
+          out += "<em>" + escapeHtml(g.content) + "</em>";
+          i = g.next;
+          continue;
+        }
+        if (cmd === "overline" || cmd === "bar") {
+          const g = readLatexGroup(s, i);
+          out += '<span class="m-overline">' + renderLatex(g.content) + "</span>";
+          i = g.next;
+          continue;
+        }
+        if (cmd === "vec") {
+          const g = readLatexGroup(s, i);
+          out += "<strong>" + renderLatex(g.content) + "</strong>";
+          i = g.next;
+          continue;
+        }
+        if (cmd === "hat" || cmd === "widehat") {
+          const g = readLatexGroup(s, i);
+          out += renderLatex(g.content) + "\u0302";
+          i = g.next;
+          continue;
+        }
+        if (cmd === "tilde" || cmd === "widetilde") {
+          const g = readLatexGroup(s, i);
+          out += renderLatex(g.content) + "\u0303";
+          i = g.next;
+          continue;
+        }
+        if (cmd === "quad") { out += "&emsp;"; continue; }
+        if (cmd === "qquad") { out += "&emsp;&emsp;"; continue; }
+        if (cmd === "left" || cmd === "right") {
+          const pos2 = skipLatexSpaces(s, i);
+          if (pos2 < n) {
+            if (s[pos2] === ".") { i = pos2 + 1; continue; }
+            if (s[pos2] === "\\" && s[pos2 + 1] && !/[A-Za-z]/.test(s[pos2 + 1])) {
+              const c2 = s[pos2 + 1];
+              out += c2 === "|" ? "‖" : escapeHtml(c2);
+              i = pos2 + 2;
+              continue;
+            }
+            if (s[pos2] !== "\\") {
+              out += escapeHtml(s[pos2]);
+              i = pos2 + 1;
+              continue;
+            }
+          }
+          continue;
+        }
+        if (cmd === "big" || cmd === "Big" || cmd === "bigg" || cmd === "Bigg" || cmd === "bigl" || cmd === "bigr" || cmd === "Bigl" || cmd === "Bigr" || cmd === "displaystyle" || cmd === "textstyle" || cmd === "limits" || cmd === "nolimits") {
+          continue;
+        }
+        if (cmd === "not") {
+          const nxt = readLatexGroup(s, i);
+          if (nxt.content === "=" || nxt.content === "\\equiv") out += nxt.content === "=" ? " ≠ " : " ≢ ";
+          else if (nxt.content === "\\in") out += " ∉ ";
+          else out += "¬" + renderLatex(nxt.content);
+          i = nxt.next;
+          continue;
+        }
+        if (cmd in LATEX_SYMBOLS) {
+          out += LATEX_SYMBOLS[cmd];
+          continue;
+        }
+        // 未收录命令直接以正体显示命令名，避免生硬反斜杠
+        out += escapeHtml(cmd);
+        continue;
+      }
+
+      if (ch === "^" || ch === "_") {
+        const g = readLatexGroup(s, i + 1);
+        out += '<span class="' + (ch === "_" ? "m-sub" : "m-sup") + '">' + renderLatex(g.content) + "</span>";
+        i = g.next;
+        continue;
+      }
+
+      if (ch === "{" || ch === "}") {
+        i++;
+        continue;
+      }
+
+      if (ch === "~") {
+        out += "&nbsp;";
+        i++;
+        continue;
+      }
+
+      if (ch === "-") {
+        out += "−";
+        i++;
+        continue;
+      }
+
+      out += escapeHtml(ch);
+      i++;
+    }
+    return out;
+  }
+
+  function renderLatexInline(expr) {
+    return '<span class="m-latex-inline">' + renderLatex(expr) + "</span>";
+  }
+
+  function renderLatexDisplay(expr) {
+    return '<div class="mline mline-display">' + renderLatex(expr) + "</div>";
+  }
+
+  return { format, renderLatex, renderLatexInline, renderLatexDisplay, parseNumeric, isNumericEqual, CSS };
 })();

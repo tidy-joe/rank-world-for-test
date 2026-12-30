@@ -1,0 +1,875 @@
+/* ==========================================================================
+   矩阵之下 · 「静雅学术 Calm Studio」主题
+   设计参考：Notion / Linear / Claude.ai / Brilliant.org
+   原则：温润纸白画布 + 纯白浮层卡片 + 1px 精致描边 + 单一克制靛蓝主色 + 降噪去粗框
+   ========================================================================== */
+
+body.theme-calm {
+  --bg: #f6f6f3;
+  --bg-soft: #f1f1ed;
+  --surface: #ffffff;
+  --border: #e6e5e0;
+  --border-strong: #d4d3cd;
+  --text: #18181b;
+  --text-muted: #52525b;
+  --text-light: #8a8a93;
+
+  --accent: #2f5bea;
+  --accent-hover: #2448c7;
+  --accent-soft: #eef2ff;
+  --accent-border: #c7d2fe;
+
+  /* 降饱和语义色：告别荧光纯色撞击 */
+  --green: #16803c;
+  --green-dark: #14532d;
+  --green-light: #edf8f1;
+
+  --blue: #2f5bea;
+  --blue-dark: #2448c7;
+  --blue-light: #eef2ff;
+
+  --gold: #c98a12;
+  --gold-dark: #926008;
+  --gold-light: #fcf6e6;
+
+  --red: #c93b3b;
+  --red-dark: #991b1b;
+  --red-light: #fdf2f2;
+
+  --purple: #6d4aff;
+  --purple-dark: #5234cc;
+
+  --orange: #c26a1b;
+  --orange-dark: #9a4f10;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* ==================== 1. 三栏基础框架与画布呼吸感 ==================== */
+body.theme-calm .app-shell {
+  background: var(--bg);
+}
+
+body.theme-calm .sidebar-left {
+  background: #fbfbf9;
+  border-right: 1px solid var(--border);
+  padding: 18px 14px;
+}
+
+body.theme-calm .sidebar-right {
+  background: transparent;
+  border-left: 1px solid var(--border);
+  padding: 18px 16px;
+}
+
+body.theme-calm .main-stage {
+  background: var(--bg);
+  padding: 26px 32px 64px;
+}
+
+body.theme-calm .brand {
+  padding: 4px 6px 14px;
+}
+body.theme-calm .brand-name {
+  color: var(--text);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+body.theme-calm .brand-sub {
+  color: var(--text-light);
+  letter-spacing: 0.08em;
+}
+
+/* 左侧导航：Linear/Notion 风格的安静高亮 */
+body.theme-calm .nav-item,
+body.theme-calm .ma-nav-item {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  box-shadow: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+body.theme-calm .nav-item:hover,
+body.theme-calm .ma-nav-item:hover {
+  background: #efefeb;
+  color: var(--text);
+}
+
+body.theme-calm .nav-item.active,
+body.theme-calm .ma-nav-item.active {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: none;
+}
+
+body.theme-calm .nav-badge {
+  background: #eaeae5;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+body.theme-calm .nav-item.active .nav-badge,
+body.theme-calm .ma-nav-item.active .nav-badge {
+  background: #dde5ff;
+  color: var(--accent);
+}
+body.theme-calm .nav-badge.danger {
+  background: var(--red-light);
+  color: var(--red);
+}
+
+/* 左侧栏底部工具区：彻底去彩虹，统一为静雅中性色列表 */
+body.theme-calm .sidebar-footer {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  gap: 6px;
+}
+
+body.theme-calm .subject-switch-btn,
+body.theme-calm .survey-side-btn,
+body.theme-calm .ai-side-cfg-btn,
+body.theme-calm .ai-side-comp-btn {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  padding: 8px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 0.14s, border-color 0.14s;
+}
+body.theme-calm .subject-switch-btn:hover,
+body.theme-calm .survey-side-btn:hover,
+body.theme-calm .ai-side-cfg-btn:hover,
+body.theme-calm .ai-side-comp-btn:hover {
+  background: #f4f4f0;
+  border-color: var(--border-strong);
+  transform: none;
+  box-shadow: none;
+}
+body.theme-calm .subject-switch-ico,
+body.theme-calm .survey-side-ico {
+  background: #f2f2ee;
+  color: var(--text);
+  border-radius: 8px;
+}
+body.theme-calm .subject-switch-txt strong,
+body.theme-calm .survey-side-txt strong {
+  color: var(--text);
+  font-weight: 700;
+}
+body.theme-calm .subject-switch-txt small,
+body.theme-calm .survey-side-txt small {
+  color: var(--text-light);
+}
+body.theme-calm .ai-side-cfg-btn.is-ready {
+  background: #ffffff;
+  border-color: #d6eadb;
+  color: var(--text);
+}
+
+body.theme-calm .icon-chip {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  box-shadow: none;
+  padding: 6px 6px;
+  white-space: nowrap;
+}
+body.theme-calm .icon-chip:hover {
+  background: #f1f1ed;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+body.theme-calm .mode-toggle {
+  padding: 4px 2px;
+}
+body.theme-calm .mode-toggle .toggle-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+body.theme-calm .mode-toggle input:checked + .toggle-slider {
+  background: var(--accent);
+}
+
+/* ==================== 2. 按钮与标签系统（平面精致 + 严格主次层级） ==================== */
+body.theme-calm .btn-duo {
+  border-radius: 9px;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
+}
+body.theme-calm .btn-duo:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* 统一主色按钮：不再绿蓝同屏打架 */
+body.theme-calm .btn-green,
+body.theme-calm .btn-blue {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  box-shadow: 0 1px 2px rgba(47, 91, 234, 0.22);
+}
+body.theme-calm .btn-green:hover:not(:disabled),
+body.theme-calm .btn-blue:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+body.theme-calm .btn-red {
+  background: var(--red);
+  color: #ffffff;
+  border-color: var(--red);
+  box-shadow: 0 1px 2px rgba(201, 59, 59, 0.2);
+}
+body.theme-calm .btn-red:hover:not(:disabled) {
+  background: var(--red-dark);
+  border-color: var(--red-dark);
+}
+
+body.theme-calm .btn-gold {
+  background: #ffffff;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+body.theme-calm .btn-gold:hover:not(:disabled) {
+  background: #f5f5f2;
+}
+
+body.theme-calm .btn-outline {
+  background: #ffffff;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+body.theme-calm .btn-outline:hover:not(:disabled) {
+  background: #f4f4f0;
+  border-color: #c5c4be;
+}
+
+body.theme-calm .btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+body.theme-calm .btn-ghost:hover:not(:disabled) {
+  background: #ecece7;
+  color: var(--text);
+}
+
+/* 药丸标签大降噪：低饱和柔和语义色 */
+body.theme-calm .pill {
+  background: #f2f2ee;
+  color: #52525b;
+  border: 1px solid #e7e6e1;
+  font-weight: 600;
+  font-size: 11.5px;
+  padding: 2px 9px;
+}
+body.theme-calm .pill.blue {
+  background: #f0f4ff;
+  color: #2f5bea;
+  border-color: #dbe4ff;
+}
+body.theme-calm .pill.green {
+  background: #eef8f1;
+  color: #166534;
+  border-color: #d2eedb;
+}
+body.theme-calm .pill.red {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+body.theme-calm .pill.amber {
+  background: #fdf8eb;
+  color: #9a6309;
+  border-color: #f3e2b5;
+}
+
+/* 选项卡：告别笨重圆润大胶囊，改用清爽轻量分段风格 */
+body.theme-calm .exam-filter-tabs {
+  gap: 6px;
+}
+body.theme-calm .exam-tab {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 12px;
+  box-shadow: none;
+}
+body.theme-calm .exam-tab:hover {
+  background: #f2f2ee;
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+body.theme-calm .exam-tab.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+/* ==================== 3. 页面头部与通用卡片（克制 1px 描边 + 纸感留白） ==================== */
+body.theme-calm .page-head h1 {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+body.theme-calm .page-head p {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+body.theme-calm .bank-card,
+body.theme-calm .exam-card,
+body.theme-calm .note-wall-card,
+body.theme-calm .viz-plugin-card,
+body.theme-calm .codex-group-card,
+body.theme-calm .side-card,
+body.theme-calm .guide-card,
+body.theme-calm .exam-hero-card,
+body.theme-calm .vizlab-hero-card,
+body.theme-calm .path-hero,
+body.theme-calm .path-hero-card,
+body.theme-calm .track-group,
+body.theme-calm .mistake-filter-panel,
+body.theme-calm .prof-diag-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035);
+}
+
+body.theme-calm .exam-card:hover,
+body.theme-calm .viz-plugin-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  transform: translateY(-1px);
+}
+
+body.theme-calm .exam-card.is-interactive {
+  border-color: #d7e1fc;
+}
+
+body.theme-calm .roadmap-pill {
+  background: #f2f2ee !important;
+  color: var(--text-muted) !important;
+  border: 1px solid var(--border);
+  font-weight: 600;
+}
+
+/* ==================== 4. 学习天梯：告别刺眼大色块，变身 Brilliant 学术风 ==================== */
+body.theme-calm .track-group {
+  padding: 12px 14px;
+}
+body.theme-calm .track-group.exam-track-group {
+  background: #ffffff;
+  border-color: var(--border);
+}
+body.theme-calm .path-switcher-label {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+body.theme-calm .path-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fafaf8;
+  box-shadow: none;
+  padding: 9px 11px;
+}
+body.theme-calm .path-card:hover {
+  background: #f2f2ee;
+  border-color: var(--border-strong);
+}
+body.theme-calm .path-card:active {
+  transform: none;
+  box-shadow: none;
+}
+body.theme-calm .path-card.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(47, 91, 234, 0.14);
+}
+body.theme-calm .path-card.active .path-card-name {
+  color: var(--accent);
+}
+body.theme-calm .path-card.active .path-card-count {
+  background: var(--accent);
+  color: #ffffff;
+}
+body.theme-calm .exam-shortcut-btn {
+  border-color: var(--border-strong);
+  color: var(--text);
+  background: #ffffff;
+}
+body.theme-calm .exam-shortcut-btn:hover {
+  background: #f4f4f0;
+}
+
+/* 章节横幅：把大面积荧光绿/紫/橙改为克制白底 + 左侧 4px 学术色条！ */
+body.theme-calm .unit-banner {
+  background: #ffffff !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+}
+body.theme-calm .unit-banner-code {
+  color: var(--accent);
+  opacity: 1;
+  font-weight: 700;
+}
+body.theme-calm .unit-banner-title {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 800;
+}
+body.theme-calm .unit-banner-kp {
+  color: var(--text-muted);
+  opacity: 1;
+}
+body.theme-calm .unit-guidebook-btn {
+  background: #f7f7f4;
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  font-weight: 700;
+  padding: 8px 13px;
+}
+body.theme-calm .unit-guidebook-btn:hover {
+  background: #efefea;
+}
+
+/* 进度条克制化 */
+body.theme-calm .duo-bar {
+  background: #eaeae5;
+  height: 8px;
+}
+body.theme-calm .duo-bar-fill {
+  background: var(--accent);
+}
+
+/* ==================== 5. 右侧栏与去重降噪 ==================== */
+body.theme-calm .stats-bar {
+  gap: 6px;
+}
+body.theme-calm .stat-pill {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: none;
+  color: var(--text);
+  font-weight: 700;
+}
+body.theme-calm .guide-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+body.theme-calm .guide-bubble {
+  background: #f8f8f5;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+body.theme-calm .guide-name { color: var(--text); }
+body.theme-calm .guide-status { color: var(--text-light); }
+
+/* 隐藏右侧栏与整卷页中重复出现的调研大卡片（左侧栏已保留唯一清爽入口） */
+body.theme-calm .survey-side-card,
+body.theme-calm .survey-entry-card,
+body.theme-calm .survey-entry-banner {
+  display: none !important;
+}
+
+/* ==================== 6. 错题本、题库、AI 记忆库与内联卡片 ==================== */
+body.theme-calm .codex-search-input,
+body.theme-calm .duo-input-sm,
+body.theme-calm .duo-select-sm,
+body.theme-calm .duo-textarea-sm,
+body.theme-calm .tutor-input {
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  font-weight: 500;
+  color: var(--text);
+}
+body.theme-calm .codex-search-input:focus,
+body.theme-calm .duo-input-sm:focus,
+body.theme-calm .duo-select-sm:focus,
+body.theme-calm .duo-textarea-sm:focus,
+body.theme-calm .tutor-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(47, 91, 234, 0.1);
+}
+
+body.theme-calm .mistake-group-head {
+  background: #f1f1ed;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+body.theme-calm .mistake-group-title {
+  color: var(--text);
+  font-weight: 700;
+}
+body.theme-calm .mistake-group-switch {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+body.theme-calm .m-grp-btn.active {
+  background: var(--text);
+  color: #ffffff;
+}
+
+body.theme-calm .bank-answer-box {
+  background: #f8f8f5;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+body.theme-calm .mistake-note-box {
+  background: #fafaf8;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+}
+body.theme-calm .mistake-note-box.has-note {
+  background: #f5f8ff;
+  border: 1px solid #dbe4ff;
+}
+body.theme-calm .note-edit-btn,
+body.theme-calm .copy-ai-btn,
+body.theme-calm .note-mini-btn,
+body.theme-calm .viz-mini-btn,
+body.theme-calm .flag-mistake-btn,
+body.theme-calm .reveal-ans-btn {
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-weight: 600;
+  box-shadow: none;
+}
+body.theme-calm .note-edit-btn:hover,
+body.theme-calm .copy-ai-btn:hover,
+body.theme-calm .note-mini-btn:hover,
+body.theme-calm .viz-mini-btn:hover,
+body.theme-calm .flag-mistake-btn:hover,
+body.theme-calm .reveal-ans-btn:hover {
+  background: #f2f2ee;
+  color: var(--text);
+  border-color: #c2c1bb;
+}
+body.theme-calm .note-mini-btn.has-note,
+body.theme-calm .note-edit-btn.has-note {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+/* AI 记忆卡片 */
+body.theme-calm .mem-card {
+  border-left-width: 3px;
+}
+body.theme-calm .mem-card.type-pitfall { border-left-color: #d9534f; }
+body.theme-calm .mem-card.type-aha { border-left-color: #2e8b57; }
+body.theme-calm .mem-card.type-strategy { border-left-color: var(--accent); }
+
+/* 防剧透跳出条 */
+body.theme-calm .mem-recall-box {
+  border: 1px solid #d7e1fc;
+  background: #f7f9ff;
+  border-radius: 12px;
+}
+body.theme-calm .mem-recall-box.is-alert {
+  border-color: #f5c2c2;
+  background: #fef7f7;
+}
+body.theme-calm .mem-recall-item {
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+}
+
+/* ==================== 7. 答题浮层、整卷考场与 AI 伴学弹窗 ==================== */
+body.theme-calm .lesson-overlay,
+body.theme-calm .exam-overlay {
+  background: var(--bg);
+}
+body.theme-calm .lesson-top {
+  background: transparent;
+  border-color: transparent;
+}
+body.theme-calm .lesson-meta-row .q-tag {
+  white-space: nowrap;
+}
+body.theme-calm .lesson-footer,
+body.theme-calm .exam-arena-top,
+body.theme-calm .exam-jump-bar {
+  background: #ffffff;
+  border-color: var(--border);
+}
+body.theme-calm .lesson-card,
+body.theme-calm .exam-section-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+body.theme-calm .lesson-card {
+  padding: 22px 24px;
+}
+body.theme-calm .lesson-prompt-bubble {
+  background: #fafaf8;
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+body.theme-calm .option-card,
+body.theme-calm .exam-opt-btn {
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+body.theme-calm .option-card:hover:not(:disabled),
+body.theme-calm .exam-opt-btn:hover:not(:disabled) {
+  background: #f7f7f4;
+  border-color: #b8b7b0;
+}
+body.theme-calm .option-card.selected,
+body.theme-calm .exam-opt-btn.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+body.theme-calm .option-card.selected .option-key,
+body.theme-calm .exam-opt-btn.selected .option-key {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+body.theme-calm .hint-btn,
+body.theme-calm .viz-btn {
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: none;
+}
+body.theme-calm .hint-btn:hover,
+body.theme-calm .viz-btn:hover {
+  background: #f2f2ee;
+}
+body.theme-calm .hint-drawer {
+  background: #fafaf7;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+/* 弹窗整体质感 */
+body.theme-calm .modal-backdrop {
+  background: rgba(24, 24, 27, 0.38);
+  backdrop-filter: blur(4px);
+}
+body.theme-calm .duo-modal {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+}
+body.theme-calm .tutor-messages {
+  background: #f8f8f6;
+  border: 1px solid var(--border);
+}
+body.theme-calm .tutor-msg.is-user .tutor-bubble {
+  background: var(--accent-soft);
+  border: 1px solid #d7e1fc;
+  color: #1e293b;
+}
+body.theme-calm .tutor-msg.is-ai .tutor-bubble {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+body.theme-calm .tutor-mode-switch {
+  background: #f2f2ee;
+  border: 1px solid var(--border);
+}
+body.theme-calm .tutor-mode-seg.active {
+  background: #ffffff;
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+body.theme-calm .tutor-mode-seg[data-ai-mode="pure"].active {
+  background: #ffffff;
+  color: #0f766e;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+body.theme-calm .tutor-mode-seg[data-ai-mode="expand"].active {
+  background: #ffffff;
+  color: #6d28d9;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+body.theme-calm .tutor-chip {
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+body.theme-calm .tutor-chip:hover {
+  background: #f3f3ef;
+  color: var(--text);
+  border-color: #c2c1bb;
+}
+body.theme-calm .tutor-chip.is-pure,
+body.theme-calm .tutor-chip.is-expand {
+  background: #ffffff;
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+}
+body.theme-calm .tutor-chip.is-pure:hover,
+body.theme-calm .tutor-chip.is-expand:hover {
+  background: #f3f3ef;
+  color: var(--text);
+}
+
+/* 数学分析（分析之下）同步受益 */
+body.theme-calm .ma-brand-name { color: var(--text); }
+body.theme-calm .ma-roadmap-pill {
+  background: #f2f2ee !important;
+  color: var(--text-muted) !important;
+  border: 1px solid var(--border);
+}
+
+/* ==================== 8. 平板与手机端响应式同步（防止桌面高权重规则覆盖移动端） ==================== */
+@media (max-width: 1140px) {
+  body.theme-calm .sidebar-left {
+    padding: 14px 8px;
+  }
+  body.theme-calm .nav-item,
+  body.theme-calm .ma-nav-item {
+    padding: 12px;
+  }
+  body.theme-calm .nav-badge {
+    padding: 0 4px;
+    font-size: 9px;
+    line-height: 14px;
+  }
+}
+
+@media (max-width: 860px) {
+  body.theme-calm .sidebar-left {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-right: none;
+    border-top: 1px solid var(--border);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.05);
+  }
+  body.theme-calm .sidebar-right {
+    border-left: none;
+    border-top: 1px solid var(--border);
+    padding: 14px 12px 90px;
+  }
+  body.theme-calm .main-stage {
+    padding: 12px 12px 26px;
+  }
+  body.theme-calm .nav-item,
+  body.theme-calm .ma-nav-item {
+    padding: 6px 2px 5px;
+    font-size: 11px;
+    border-radius: 10px;
+  }
+  body.theme-calm .mobile-topbar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    padding: 8px 10px;
+    margin-bottom: 12px;
+  }
+  body.theme-calm .mobile-title {
+    color: var(--text);
+    font-weight: 800;
+  }
+  body.theme-calm .mobile-stats {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  body.theme-calm .subject-mob-switch {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    border-radius: 8px;
+    font-weight: 700;
+    padding: 3px 8px;
+  }
+  body.theme-calm .mob-tool-btn {
+    background: #fafaf8;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+  }
+  body.theme-calm .mob-tool-btn.is-ready {
+    background: #edf8f1;
+    border-color: #a7dfba;
+  }
+}
+
+@media (max-width: 720px) {
+  body.theme-calm .page-head h1 {
+    font-size: 20px;
+  }
+  body.theme-calm .lesson-card {
+    padding: 14px 12px;
+  }
+  body.theme-calm .unit-banner {
+    padding: 14px 14px;
+    margin-bottom: 18px;
+  }
+  body.theme-calm .unit-banner-title {
+    font-size: 16px;
+  }
+  body.theme-calm .tutor-modal-box,
+  body.theme-calm .ai-comp-modal-box,
+  body.theme-calm .ai-cfg-modal-box {
+    border-radius: 0 !important;
+    border: none;
+    box-shadow: none;
+  }
+}
