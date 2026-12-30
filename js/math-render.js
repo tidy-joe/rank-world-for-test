@@ -28,7 +28,7 @@ window.MathRender = (function () {
     '.m-frac-den { padding: 0.06em 0.25em 0; border-top: 1.15px solid currentColor; white-space: nowrap; }',
     '.m-sqrt { display: inline-grid; grid-template-columns: auto auto; align-items: stretch; vertical-align: middle; margin: 0 0.08em; line-height: 1.25; }',
     '.m-sqrt-sign { display: block; width: 0.46em; min-width: 6px; align-self: stretch; overflow: visible; }',
-    '.m-sqrt-body { display: inline-flex; align-items: center; align-self: stretch; border-top: 1.15px solid currentColor; padding: 0.06em 0.16em 0 0.06em; white-space: nowrap; font-family: ' + MATH_FONT + '; }',
+    '.m-sqrt-body { display: inline-block; border-top: 1.15px solid currentColor; padding: 0.06em 0.16em 0 0.06em; white-space: nowrap; font-family: ' + MATH_FONT + '; }',
     '.m-cases { display: inline-grid; grid-template-columns: auto auto; align-items: stretch; vertical-align: middle; margin: 0 0.12em; line-height: 1.35; }',
     '.m-cases-brace { display: block; width: 0.5em; min-width: 7px; align-self: stretch; overflow: visible; }',
     '.m-cases-rows { display: inline-flex; flex-direction: column; justify-content: center; row-gap: 0.22em; padding-left: 0.08em; text-align: left; font-family: ' + MATH_FONT + '; }',
@@ -157,7 +157,239 @@ window.MathRender = (function () {
     return { cells, augAfter };
   }
 
+  // ==================== KaTeX 引擎桥接（离线本地 vendor/katex，提供教材级 LaTeX 排版） ====================
+  const DSL_UNICODE_TO_TEX = {
+    "−": "-", "×": "\\times ", "·": "\\cdot ", "⋅": "\\cdot ", "÷": "\\div ", "±": "\\pm ", "∓": "\\mp ",
+    "≤": "\\le ", "≥": "\\ge ", "≠": "\\ne ", "≈": "\\approx ", "≡": "\\equiv ", "∼": "\\sim ",
+    "∞": "\\infty ", "→": "\\to ", "←": "\\leftarrow ", "⇒": "\\Rightarrow ", "⟹": "\\Longrightarrow ",
+    "⇔": "\\Leftrightarrow ", "∈": "\\in ", "∉": "\\notin ", "⊂": "\\subset ", "⊆": "\\subseteq ",
+    "∪": "\\cup ", "∩": "\\cap ", "∅": "\\emptyset ", "∀": "\\forall ", "∃": "\\exists ",
+    "∂": "\\partial ", "∇": "\\nabla ", "⋯": "\\cdots ", "…": "\\ldots ", "⋮": "\\vdots ", "⋱": "\\ddots ",
+    "∫": "\\int ", "∬": "\\iint ", "∭": "\\iiint ", "∮": "\\oint ", "∑": "\\sum ", "∏": "\\prod ",
+    "α": "\\alpha ", "β": "\\beta ", "γ": "\\gamma ", "δ": "\\delta ", "ε": "\\varepsilon ",
+    "ζ": "\\zeta ", "η": "\\eta ", "θ": "\\theta ", "ι": "\\iota ", "κ": "\\kappa ",
+    "λ": "\\lambda ", "μ": "\\mu ", "ν": "\\nu ", "ξ": "\\xi ", "π": "\\pi ", "ρ": "\\rho ",
+    "σ": "\\sigma ", "τ": "\\tau ", "υ": "\\upsilon ", "φ": "\\varphi ", "χ": "\\chi ", "ψ": "\\psi ", "ω": "\\omega ",
+    "Γ": "\\Gamma ", "Δ": "\\Delta ", "Θ": "\\Theta ", "Λ": "\\Lambda ", "Ξ": "\\Xi ",
+    "Π": "\\Pi ", "Σ": "\\Sigma ", "Φ": "\\Phi ", "Ψ": "\\Psi ", "Ω": "\\Omega ",
+    "ℝ": "\\mathbb{R}", "ℂ": "\\mathbb{C}", "ℕ": "\\mathbb{N}", "ℤ": "\\mathbb{Z}", "ℚ": "\\mathbb{Q}",
+    "′": "'", "″": "''", "‴": "'''", "√": "\\surd ", "‖": "\\|", "⟨": "\\langle ", "⟩": "\\rangle ",
+    "⁰": "^{0}", "¹": "^{1}", "²": "^{2}", "³": "^{3}", "⁴": "^{4}",
+    "⁵": "^{5}", "⁶": "^{6}", "⁷": "^{7}", "⁸": "^{8}", "⁹": "^{9}", "ⁿ": "^{n}", "⁺": "^{+}", "⁻": "^{-}"
+  };
+
+  function hasKatex() {
+    return !!(window.katex && typeof window.katex.renderToString === "function");
+  }
+
+  function renderKatexSafe(tex, displayMode) {
+    if (!hasKatex()) return null;
+    try {
+      return window.katex.renderToString(String(tex || "").trim(), {
+        displayMode: !!displayMode,
+        throwOnError: false,
+        strict: "ignore",
+        trust: false
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  function dslMatrixToLatex(inner, isDet) {
+    const rowParts = splitTop(inner, ";").map(r => r.trim()).filter(Boolean);
+    if (!rowParts.length) return isDet ? "||" : "";
+    const parsed = rowParts.map(parseMatrixRow);
+    const nCols = parsed.reduce((m, r) => Math.max(m, r.cells.length), 0);
+    if (isDet && parsed.length === 1 && nCols === 1) {
+      return "\\left|" + dslToLatex(parsed[0].cells[0] || "") + "\\right|";
+    }
+    const aug = new Set();
+    parsed.forEach(r => r.augAfter.forEach(k => { if (k < nCols - 1) aug.add(k); }));
+    const rowsTex = parsed.map(r => {
+      const cells = [];
+      for (let c = 0; c < nCols; c++) cells.push(dslToLatex(r.cells[c] || ""));
+      return cells.join(" & ");
+    }).join(" \\\\ ");
+    if (aug.size > 0) {
+      let colSpec = "";
+      for (let c = 0; c < nCols; c++) {
+        colSpec += "c";
+        if (aug.has(c)) colSpec += "|";
+      }
+      const l = isDet ? "\\left|" : "\\left(";
+      const ri = isDet ? "\\right|" : "\\right)";
+      return l + "\\begin{array}{" + colSpec + "}" + rowsTex + "\\end{array}" + ri;
+    }
+    const env = isDet ? "vmatrix" : "pmatrix";
+    return "\\begin{" + env + "}" + rowsTex + "\\end{" + env + "}";
+  }
+
+  function dslFuncToLatex(name, inner) {
+    if (name === "frac") {
+      const parts = splitTop(inner, ",");
+      const num = parts[0] || "";
+      const den = parts.length > 1 ? parts.slice(1).join(", ") : "";
+      return "\\dfrac{" + dslToLatex(num.trim()) + "}{" + dslToLatex(den.trim()) + "}";
+    }
+    if (name === "sqrt") {
+      return "\\sqrt{" + dslToLatex(inner.trim()) + "}";
+    }
+    if (name === "boxed") {
+      return "\\boxed{" + dslToLatex(inner.trim()) + "}";
+    }
+    if (name === "stack") {
+      const rows = splitTop(inner, ";").map(r => dslToLatex(r.trim())).filter(Boolean);
+      return "\\substack{" + rows.join(" \\\\ ") + "}";
+    }
+    if (name === "cases") {
+      const rows = splitTop(inner, ";").map(r => r.trim()).filter(Boolean);
+      const rowsTex = rows.map(r => {
+        const cells = splitTop(r, "¦").map(c => dslToLatex(c.trim()));
+        return cells.join(" & ");
+      }).join(" \\\\ ");
+      return "\\begin{cases}" + rowsTex + "\\end{cases}";
+    }
+    if (name === "aligned") {
+      const rows = splitTop(inner, ";").map(r => r.trim()).filter(Boolean);
+      const rowsTex = rows.map(r => {
+        const cells = splitTop(r, "&").map(c => dslToLatex(c.trim()));
+        return cells.join(" & ");
+      }).join(" \\\\ ");
+      return "\\begin{aligned}" + rowsTex + "\\end{aligned}";
+    }
+    if (name === "bigop") {
+      const parts = splitTop(inner, ",");
+      const op = (parts[0] || "").trim();
+      const lo = (parts[1] || "").trim();
+      const up = (parts[2] || "").trim();
+      const opMap = {
+        "lim": "\\displaystyle\\lim",
+        "∫": "\\displaystyle\\int",
+        "∬": "\\displaystyle\\iint",
+        "∭": "\\displaystyle\\iiint",
+        "∮": "\\displaystyle\\oint",
+        "∑": "\\displaystyle\\sum",
+        "∏": "\\displaystyle\\prod"
+      };
+      let tex = opMap[op] || dslToLatex(op);
+      if (lo) tex += "_{" + dslToLatex(lo) + "}";
+      if (up) tex += "^{" + dslToLatex(up) + "}";
+      return tex;
+    }
+    if (name === "vec") {
+      const parts = splitTop(inner, ",").map(c => dslToLatex(c.trim()));
+      return "(" + parts.join(", ") + ")^{\\mathsf{T}}";
+    }
+    return dslToLatex(inner);
+  }
+
+  function dslPlainToLatex(str) {
+    let out = "";
+    let i = 0;
+    const n = str.length;
+    while (i < n) {
+      const ch = str[i];
+      // 中文与中文标点用 \text{...} 包裹，避免 KaTeX 报字体警告或丢失间距
+      if (/[\u4e00-\u9fa5，。．、；：（）“”‘’]/.test(ch)) {
+        let j = i + 1;
+        while (j < n && /[\u4e00-\u9fa5，。．、；：（）“”‘’\s]/.test(str[j])) j++;
+        out += "\\text{" + str.slice(i, j).replace(/[{}]/g, "") + "}";
+        i = j;
+        continue;
+      }
+      if (ch in DSL_UNICODE_TO_TEX) {
+        out += DSL_UNICODE_TO_TEX[ch];
+        i++;
+        continue;
+      }
+      if (ch === "%" || ch === "$" || ch === "#" || ch === "&") {
+        out += "\\" + ch;
+        i++;
+        continue;
+      }
+      out += ch;
+      i++;
+    }
+    // 识别常见标准函数名（sin, cos, ln, tan, lim, exp 等）
+    return out.replace(/\b(sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh|ln|log|exp|det|dim|ker|rank|tr|diag|max|min|sup|inf|gcd)\b/g, "\\$1 ");
+  }
+
+  function dslToLatex(s) {
+    let out = "";
+    let buf = "";
+    const flush = () => {
+      if (buf) {
+        out += dslPlainToLatex(buf);
+        buf = "";
+      }
+    };
+    const n = s.length;
+    let i = 0;
+    while (i < n) {
+      const ch = s[i];
+      if (ch === "[" && s[i + 1] === "[") {
+        const end = findMatrixEnd(s, i);
+        if (end !== -1) {
+          flush();
+          out += dslMatrixToLatex(s.slice(i + 2, end), false);
+          i = end + 2;
+          continue;
+        }
+      }
+      if (ch === "d" && s.startsWith("det[[", i) && !isWordChar(s[i - 1])) {
+        const open = i + 3;
+        const end = findMatrixEnd(s, open);
+        if (end !== -1) {
+          flush();
+          out += dslMatrixToLatex(s.slice(open + 2, end), true);
+          i = end + 2;
+          continue;
+        }
+      }
+      if (RE_LETTER.test(ch) && !RE_LETTER.test(s[i - 1] || "") && s[i - 1] !== "_") {
+        let j = i + 1;
+        while (j < n && RE_LETTER.test(s[j])) j++;
+        const name = s.slice(i, j);
+        if (FUNCS[name] && s[j] === "(") {
+          const end = findClose(s, j);
+          if (end !== -1) {
+            flush();
+            out += dslFuncToLatex(name, s.slice(j + 1, end));
+            i = end + 1;
+            continue;
+          }
+        }
+      }
+      if ((ch === "_" || ch === "^") && s[i + 1] === "{") {
+        let depth = 0;
+        let j = i + 1;
+        for (; j < n; j++) {
+          if (s[j] === "{") depth++;
+          else if (s[j] === "}") {
+            depth--;
+            if (depth === 0) break;
+          }
+        }
+        if (j < n) {
+          flush();
+          out += ch + "{" + dslToLatex(s.slice(i + 2, j)) + "}";
+          i = j + 1;
+          continue;
+        }
+      }
+      buf += ch;
+      i++;
+    }
+    flush();
+    return out;
+  }
+
   function renderMatrix(inner, isDet) {
+    if (hasKatex()) {
+      const kHtml = renderKatexSafe(dslMatrixToLatex(inner, isDet), false);
+      if (kHtml) return kHtml;
+    }
     const rowParts = splitTop(inner, ";").map(r => r.trim()).filter(Boolean);
     if (!rowParts.length) return isDet ? "||" : "";
     const parsed = rowParts.map(parseMatrixRow);
@@ -187,6 +419,10 @@ window.MathRender = (function () {
   }
 
   function renderFunc(name, inner) {
+    if (hasKatex()) {
+      const kHtml = renderKatexSafe(dslFuncToLatex(name, inner), false);
+      if (kHtml) return kHtml;
+    }
     if (name === "frac") {
       const parts = splitTop(inner, ",");
       const num = parts[0] || "";
@@ -866,10 +1102,14 @@ window.MathRender = (function () {
   }
 
   function renderLatexInline(expr) {
+    const kHtml = renderKatexSafe(expr, false);
+    if (kHtml) return kHtml;
     return '<span class="m-latex-inline">' + renderLatex(expr) + "</span>";
   }
 
   function renderLatexDisplay(expr) {
+    const kHtml = renderKatexSafe(expr, true);
+    if (kHtml) return '<div class="mline mline-display m-katex-display">' + kHtml + "</div>";
     return '<div class="mline mline-display">' + renderLatex(expr) + "</div>";
   }
 
