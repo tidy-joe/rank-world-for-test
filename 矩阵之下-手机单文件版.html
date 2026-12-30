@@ -5807,6 +5807,30 @@ body {
   font-family: inherit;
   color: #78350f;
 }
+.tutor-think-box {
+  margin-bottom: 10px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  border-left: 3px solid #94a3b8;
+  font-size: 12.5px;
+  color: #475569;
+}
+.tutor-think-box summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: #64748b;
+  user-select: none;
+}
+.tutor-think-body {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.55;
+  max-height: 240px;
+  overflow-y: auto;
+  color: #475569;
+}
 @media (max-width: 900px) {
   .tutor-workspace {
     flex-direction: column;
@@ -9636,22 +9660,24 @@ body.theme-calm .card-detail-toggle:hover {
             <div>
               <label class="ai-field-label">教师模式最大输出</label>
               <select id="compMaxTokTeacher" class="duo-select-sm">
-                <option value="0">不限制（推荐 · 跟随模型默认 8K~64K）</option>
-                <option value="2048">2048 tokens（精炼）</option>
+                <option value="0">不限制（推荐 · 跟随模型原生满额，同网页版）</option>
                 <option value="4096">4096 tokens</option>
-                <option value="8192">8192 tokens（非思考满额）</option>
-                <option value="16384">16384 tokens（思考模型）</option>
-                <option value="32768">32768 tokens（深度长推）</option>
+                <option value="8192">8192 tokens（8K 非思考满额）</option>
+                <option value="16384">16384 tokens（16K）</option>
+                <option value="32768">32768 tokens（32K 深度推理）</option>
+                <option value="65536">65536 tokens（64K 思考满额）</option>
+                <option value="131072">131072 tokens（128K 超长推理）</option>
               </select>
             </div>
             <div>
               <label class="ai-field-label">拓展模式最大输出</label>
               <select id="compMaxTokExpand" class="duo-select-sm">
-                <option value="0">不限制（推荐 · 跟随模型默认 8K~64K）</option>
-                <option value="4096">4096 tokens</option>
-                <option value="8192">8192 tokens（非思考满额）</option>
-                <option value="16384">16384 tokens（思考模型）</option>
-                <option value="32768">32768 tokens（深度长推）</option>
+                <option value="0">不限制（推荐 · 跟随模型原生满额，同网页版）</option>
+                <option value="8192">8192 tokens（8K 非思考满额）</option>
+                <option value="16384">16384 tokens（16K）</option>
+                <option value="32768">32768 tokens（32K 深度推理）</option>
+                <option value="65536">65536 tokens（64K 思考满额）</option>
+                <option value="131072">131072 tokens（128K 超长推理）</option>
               </select>
             </div>
           </div>
@@ -26925,8 +26951,8 @@ window.LinalgAITutor = (function () {
     return `接口返回错误（HTTP ${status}）：${serverMsg || "请检查配置或网络"}`;
   }
 
-  // 核心 OpenAI 兼容请求封装（支持 SSE 流式 + 自动回退非流式）
-  async function callChatCompletion({ config, messages, stream = false, temperature = 0.4, maxTokens = 1200, onDelta = null, signal = null }) {
+  // 核心 OpenAI 兼容请求封装（支持 SSE 流式 + 思考过程 reasoning_content + 自动回退非流式）
+  async function callChatCompletion({ config, messages, stream = false, temperature = 0.4, maxTokens = 0, onDelta = null, onReasoning = null, signal = null }) {
     const cfg = config || loadConfig();
     const endpoint = resolveEndpoint(cfg.baseUrl);
     if (!endpoint) throw new Error("请先在「AI 接口设置」中填写 Base URL 与模型名。");
@@ -26971,17 +26997,20 @@ window.LinalgAITutor = (function () {
     const ctype = (resp.headers.get("content-type") || "").toLowerCase();
     if (!stream || !resp.body || !ctype.includes("text/event-stream")) {
       const json = await resp.json();
-      const content =
-        (json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || "";
+      const msg = json && json.choices && json.choices[0] && json.choices[0].message;
+      const reasoning = (msg && msg.reasoning_content) || "";
+      const content = (msg && msg.content) || "";
+      if (onReasoning && reasoning) onReasoning(reasoning, reasoning);
       if (onDelta && content) onDelta(content, content);
       return content;
     }
 
-    // 流式读取 SSE
+    // 流式读取 SSE（同时支持思考模型 reasoning_content）
     const reader = resp.body.getReader();
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
     let full = "";
+    let fullReasoning = "";
     let finishReason = "";
 
     while (true) {
@@ -27001,6 +27030,11 @@ window.LinalgAITutor = (function () {
           const choice = parsed && parsed.choices && parsed.choices[0];
           if (choice && choice.finish_reason) finishReason = choice.finish_reason;
           const delta = choice && choice.delta;
+          const rPiece = delta && typeof delta.reasoning_content === "string" ? delta.reasoning_content : "";
+          if (rPiece) {
+            fullReasoning += rPiece;
+            if (onReasoning) onReasoning(rPiece, fullReasoning);
+          }
           const piece = delta && typeof delta.content === "string" ? delta.content : "";
           if (piece) {
             full += piece;
@@ -27158,8 +27192,8 @@ window.LinalgAITutor = (function () {
     const rawMaxTok = (mode === "expand" || mode === "pure")
       ? Number(ctxOpts.maxTokensExpand)
       : Number(ctxOpts.maxTokensTeacher);
-    // 0 或未设置 = 不限制 max_tokens，交由模型默认上限（如 DeepSeek 8K/64K）
-    const maxTokens = rawMaxTok > 0 ? Math.max(1000, Math.min(65536, rawMaxTok)) : 0;
+    // 0 或未设置 = 不限制 max_tokens，交由模型原生上限（与网页版一致）
+    const maxTokens = rawMaxTok > 0 ? Math.max(1000, Math.min(131072, rawMaxTok)) : 0;
 
     const sys = buildTutorSystemPrompt(appState, ctx, opts);
     const validHistory = (historyMessages || [])
@@ -27175,6 +27209,7 @@ window.LinalgAITutor = (function () {
       temperature: mode === "expand" ? 0.65 : (mode === "pure" ? 0.5 : 0.4),
       maxTokens,
       onDelta: opts.onDelta,
+      onReasoning: opts.onReasoning,
       signal: opts.signal
     });
   }
@@ -27266,7 +27301,7 @@ window.LinalgAITutor = (function () {
       ],
       stream: false,
       temperature: 0.2,
-      maxTokens: 650
+      maxTokens: 0
     });
 
     const parsed = parseStrictJson(raw);
@@ -27328,7 +27363,7 @@ window.LinalgAITutor = (function () {
       ],
       stream: false,
       temperature: 0.35,
-      maxTokens: 1500
+      maxTokens: 0
     });
 
     const parsed = parseStrictJson(raw);
@@ -28775,6 +28810,13 @@ window.LinalgMemoryUI = (function () {
       return;
     }
 
+    const renderAiBubbleHtml = (content, reasoning, isThinkingNow) => {
+      const thinkHtml = reasoning
+        ? `<details class="tutor-think-box"${isThinkingNow ? " open" : ""}><summary>${isThinkingNow ? "💭 深度思考中…" : "💭 已深度思考（点击展开过程）"}</summary><div class="tutor-think-body">${esc(reasoning)}</div></details>`
+        : "";
+      return thinkHtml + renderRichReply(content);
+    };
+
     list.innerHTML = messages.map((m, idx) => {
       const isUser = m.role === "user";
       return `
@@ -28784,7 +28826,7 @@ window.LinalgMemoryUI = (function () {
               <span>${isUser ? "🧑 我" : `🐳 ${esc(compName)}`}</span>
               ${!isUser && !tutorIsStreaming ? `<button type="button" class="tutor-pin-btn" data-pin-msg="${idx}" title="把这条回答的核心要点钉成一条长期 Memory">📌 钉成记忆</button>` : ""}
             </div>
-            <div class="tutor-bubble-body">${renderRichReply(m.content)}</div>
+            <div class="tutor-bubble-body">${isUser ? renderRichReply(m.content) : renderAiBubbleHtml(m.content, m.reasoning, false)}</div>
           </div>
         </div>
       `;
@@ -28856,6 +28898,19 @@ window.LinalgMemoryUI = (function () {
         viewKind: tutorViewKind,
         spoilerFree: tutorSpoilerFree,
         signal: tutorAbortCtrl.signal,
+        onReasoning: (_, fullReason) => {
+          aiMsgRef.reasoning = fullReason;
+          const list = document.getElementById("tutorMessagesList");
+          if (list) {
+            const bodies = list.querySelectorAll(".tutor-msg.is-ai .tutor-bubble-body");
+            const lastBody = bodies[bodies.length - 1];
+            if (lastBody) {
+              const hasAns = aiMsgRef.content && aiMsgRef.content !== "▍ 思考中…";
+              lastBody.innerHTML = `<details class="tutor-think-box"${hasAns ? "" : " open"}><summary>${hasAns ? "💭 已深度思考（点击展开过程）" : "💭 深度思考中…"}</summary><div class="tutor-think-body">${esc(fullReason)}</div></details>${hasAns ? renderRichReply(aiMsgRef.content) : ""}`;
+              list.scrollTop = list.scrollHeight;
+            }
+          }
+        },
         onDelta: (_, full) => {
           aiMsgRef.content = full;
           const list = document.getElementById("tutorMessagesList");
@@ -28863,7 +28918,10 @@ window.LinalgMemoryUI = (function () {
             const bodies = list.querySelectorAll(".tutor-msg.is-ai .tutor-bubble-body");
             const lastBody = bodies[bodies.length - 1];
             if (lastBody) {
-              lastBody.innerHTML = renderRichReply(full);
+              const thinkHtml = aiMsgRef.reasoning
+                ? `<details class="tutor-think-box"><summary>💭 已深度思考（点击展开过程）</summary><div class="tutor-think-body">${esc(aiMsgRef.reasoning)}</div></details>`
+                : "";
+              lastBody.innerHTML = thinkHtml + renderRichReply(full);
               list.scrollTop = list.scrollHeight;
             }
           }
@@ -30244,7 +30302,6 @@ window.LinalgPet = (function () {
       body: JSON.stringify({
         model: cfg.model,
         temperature: 0.55,
-        max_tokens: 900,
         stream: false,
         messages: [
           { role: "system", content: "你是 SVG 矢量配饰设计师，只输出严格合法的 JSON 对象。" },

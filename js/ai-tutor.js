@@ -249,8 +249,8 @@ window.LinalgAITutor = (function () {
     return `接口返回错误（HTTP ${status}）：${serverMsg || "请检查配置或网络"}`;
   }
 
-  // 核心 OpenAI 兼容请求封装（支持 SSE 流式 + 自动回退非流式）
-  async function callChatCompletion({ config, messages, stream = false, temperature = 0.4, maxTokens = 1200, onDelta = null, signal = null }) {
+  // 核心 OpenAI 兼容请求封装（支持 SSE 流式 + 思考过程 reasoning_content + 自动回退非流式）
+  async function callChatCompletion({ config, messages, stream = false, temperature = 0.4, maxTokens = 0, onDelta = null, onReasoning = null, signal = null }) {
     const cfg = config || loadConfig();
     const endpoint = resolveEndpoint(cfg.baseUrl);
     if (!endpoint) throw new Error("请先在「AI 接口设置」中填写 Base URL 与模型名。");
@@ -295,17 +295,20 @@ window.LinalgAITutor = (function () {
     const ctype = (resp.headers.get("content-type") || "").toLowerCase();
     if (!stream || !resp.body || !ctype.includes("text/event-stream")) {
       const json = await resp.json();
-      const content =
-        (json && json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content) || "";
+      const msg = json && json.choices && json.choices[0] && json.choices[0].message;
+      const reasoning = (msg && msg.reasoning_content) || "";
+      const content = (msg && msg.content) || "";
+      if (onReasoning && reasoning) onReasoning(reasoning, reasoning);
       if (onDelta && content) onDelta(content, content);
       return content;
     }
 
-    // 流式读取 SSE
+    // 流式读取 SSE（同时支持思考模型 reasoning_content）
     const reader = resp.body.getReader();
     const decoder = new TextDecoder("utf-8");
     let buffer = "";
     let full = "";
+    let fullReasoning = "";
     let finishReason = "";
 
     while (true) {
@@ -325,6 +328,11 @@ window.LinalgAITutor = (function () {
           const choice = parsed && parsed.choices && parsed.choices[0];
           if (choice && choice.finish_reason) finishReason = choice.finish_reason;
           const delta = choice && choice.delta;
+          const rPiece = delta && typeof delta.reasoning_content === "string" ? delta.reasoning_content : "";
+          if (rPiece) {
+            fullReasoning += rPiece;
+            if (onReasoning) onReasoning(rPiece, fullReasoning);
+          }
           const piece = delta && typeof delta.content === "string" ? delta.content : "";
           if (piece) {
             full += piece;
@@ -482,8 +490,8 @@ window.LinalgAITutor = (function () {
     const rawMaxTok = (mode === "expand" || mode === "pure")
       ? Number(ctxOpts.maxTokensExpand)
       : Number(ctxOpts.maxTokensTeacher);
-    // 0 或未设置 = 不限制 max_tokens，交由模型默认上限（如 DeepSeek 8K/64K）
-    const maxTokens = rawMaxTok > 0 ? Math.max(1000, Math.min(65536, rawMaxTok)) : 0;
+    // 0 或未设置 = 不限制 max_tokens，交由模型原生上限（与网页版一致）
+    const maxTokens = rawMaxTok > 0 ? Math.max(1000, Math.min(131072, rawMaxTok)) : 0;
 
     const sys = buildTutorSystemPrompt(appState, ctx, opts);
     const validHistory = (historyMessages || [])
@@ -499,6 +507,7 @@ window.LinalgAITutor = (function () {
       temperature: mode === "expand" ? 0.65 : (mode === "pure" ? 0.5 : 0.4),
       maxTokens,
       onDelta: opts.onDelta,
+      onReasoning: opts.onReasoning,
       signal: opts.signal
     });
   }
@@ -590,7 +599,7 @@ window.LinalgAITutor = (function () {
       ],
       stream: false,
       temperature: 0.2,
-      maxTokens: 650
+      maxTokens: 0
     });
 
     const parsed = parseStrictJson(raw);
@@ -652,7 +661,7 @@ window.LinalgAITutor = (function () {
       ],
       stream: false,
       temperature: 0.35,
-      maxTokens: 1500
+      maxTokens: 0
     });
 
     const parsed = parseStrictJson(raw);

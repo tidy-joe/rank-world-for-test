@@ -1399,6 +1399,13 @@ window.LinalgMemoryUI = (function () {
       return;
     }
 
+    const renderAiBubbleHtml = (content, reasoning, isThinkingNow) => {
+      const thinkHtml = reasoning
+        ? `<details class="tutor-think-box"${isThinkingNow ? " open" : ""}><summary>${isThinkingNow ? "💭 深度思考中…" : "💭 已深度思考（点击展开过程）"}</summary><div class="tutor-think-body">${esc(reasoning)}</div></details>`
+        : "";
+      return thinkHtml + renderRichReply(content);
+    };
+
     list.innerHTML = messages.map((m, idx) => {
       const isUser = m.role === "user";
       return `
@@ -1408,7 +1415,7 @@ window.LinalgMemoryUI = (function () {
               <span>${isUser ? "🧑 我" : `🐳 ${esc(compName)}`}</span>
               ${!isUser && !tutorIsStreaming ? `<button type="button" class="tutor-pin-btn" data-pin-msg="${idx}" title="把这条回答的核心要点钉成一条长期 Memory">📌 钉成记忆</button>` : ""}
             </div>
-            <div class="tutor-bubble-body">${renderRichReply(m.content)}</div>
+            <div class="tutor-bubble-body">${isUser ? renderRichReply(m.content) : renderAiBubbleHtml(m.content, m.reasoning, false)}</div>
           </div>
         </div>
       `;
@@ -1480,6 +1487,19 @@ window.LinalgMemoryUI = (function () {
         viewKind: tutorViewKind,
         spoilerFree: tutorSpoilerFree,
         signal: tutorAbortCtrl.signal,
+        onReasoning: (_, fullReason) => {
+          aiMsgRef.reasoning = fullReason;
+          const list = document.getElementById("tutorMessagesList");
+          if (list) {
+            const bodies = list.querySelectorAll(".tutor-msg.is-ai .tutor-bubble-body");
+            const lastBody = bodies[bodies.length - 1];
+            if (lastBody) {
+              const hasAns = aiMsgRef.content && aiMsgRef.content !== "▍ 思考中…";
+              lastBody.innerHTML = `<details class="tutor-think-box"${hasAns ? "" : " open"}><summary>${hasAns ? "💭 已深度思考（点击展开过程）" : "💭 深度思考中…"}</summary><div class="tutor-think-body">${esc(fullReason)}</div></details>${hasAns ? renderRichReply(aiMsgRef.content) : ""}`;
+              list.scrollTop = list.scrollHeight;
+            }
+          }
+        },
         onDelta: (_, full) => {
           aiMsgRef.content = full;
           const list = document.getElementById("tutorMessagesList");
@@ -1487,7 +1507,10 @@ window.LinalgMemoryUI = (function () {
             const bodies = list.querySelectorAll(".tutor-msg.is-ai .tutor-bubble-body");
             const lastBody = bodies[bodies.length - 1];
             if (lastBody) {
-              lastBody.innerHTML = renderRichReply(full);
+              const thinkHtml = aiMsgRef.reasoning
+                ? `<details class="tutor-think-box"><summary>💭 已深度思考（点击展开过程）</summary><div class="tutor-think-body">${esc(aiMsgRef.reasoning)}</div></details>`
+                : "";
+              lastBody.innerHTML = thinkHtml + renderRichReply(full);
               list.scrollTop = list.scrollHeight;
             }
           }

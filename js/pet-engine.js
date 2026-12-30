@@ -504,7 +504,6 @@ window.LinalgPet = (function () {
       body: JSON.stringify({
         model: cfg.model,
         temperature: 0.55,
-        max_tokens: 900,
         stream: false,
         messages: [
           { role: "system", content: "你是 SVG 矢量配饰设计师，只输出严格合法的 JSON 对象。" },
