@@ -76,10 +76,10 @@
         </button>
 
         <!-- 问卷入口①：左侧栏（桌面端）点击打开问卷弹窗（二维码 / 复制链接 / 直达填写） -->
-        <button class="survey-side-btn" id="openSurveySideBtn" title="《矩阵之下》整卷练习使用体验及游戏化学习想法调研 · 腾讯问卷已发布 · 约 2 分钟">
+        <button class="survey-side-btn" id="openSurveySideBtn" title="《矩阵之下》网站使用体验与学习观调研 · 腾讯问卷已发布 · 约 3 分钟">
           <span class="survey-side-ico">📝</span>
           <span class="survey-side-txt">
-            <strong>体验调研 · 约 2 分钟</strong>
+            <strong>体验调研 · 约 3 分钟</strong>
             <small id="surveySideStatus">腾讯问卷 · 已发布</small>
           </span>
         </button>
@@ -201,21 +201,21 @@
         <!-- 上次考场进度一键恢复（有进度时由脚本渲染） -->
         <div id="examResumeSlot"></div>
 
-        <!-- 问卷入口②：整卷试炼页横幅 · 使用体验调研（标注：腾讯问卷已发布 / 约 2 分钟 · 7 题 / 答案无对错 / survey_id·hash） -->
+        <!-- 问卷入口②：整卷试炼页横幅 · 网站使用体验与学习观调研 -->
         <div class="survey-entry-card" id="surveyEntryCard">
           <div class="survey-entry-main">
             <div class="survey-entry-tags">
-              <span class="pill blue">📢 使用体验调研</span>
+              <span class="pill blue">📢 使用体验与学习观调研</span>
               <span class="pill green">腾讯问卷 · 已发布</span>
-              <span class="pill amber">⏱ 约 2 分钟 · 7 题</span>
-              <span class="pill">答案无对错</span>
+              <span class="pill amber">⏱ 约 3 分钟 · 9 题（全选答）</span>
+              <span class="pill">可不填直接提交</span>
               <span class="pill green survey-done-pill hidden">✓ 已填写 · 感谢反馈</span>
             </div>
-            <div class="survey-entry-title">《矩阵之下》整卷练习使用体验及游戏化学习想法调研</div>
-            <div class="survey-entry-sub">5 道选择题 + 2 道开放建议题，微信 / 浏览器均可填写 · <span id="surveyEntrySubMeta">填写链接 wj.qq.com/s2/29172707/4te2（survey_id：29172707 · hash：4te2）</span></div>
+            <div class="survey-entry-title">《矩阵之下》网站使用体验与学习观调研</div>
+            <div class="survey-entry-sub">7 道单选 + 2 道简答（全部非强制，可不填直接提交）· <span id="surveyEntrySubMeta">填写链接 wj.qq.com/s2/29247054/zy7p（survey_id：29247054 · hash：zy7p）</span></div>
           </div>
           <div class="survey-entry-actions">
-            <a class="btn-duo btn-blue btn-sm" id="surveyEntryOpenLink" data-survey-link href="https://wj.qq.com/s2/29172707/4te2" target="_blank" rel="noopener" title="在新页面打开腾讯问卷直接填写">📝 立即填写 ↗</a>
+            <a class="btn-duo btn-blue btn-sm" id="surveyEntryOpenLink" data-survey-link href="https://wj.qq.com/s2/29247054/zy7p" target="_blank" rel="noopener" title="在新页面打开腾讯问卷直接填写">📝 立即填写 ↗</a>
             <button class="btn-duo btn-outline btn-sm" id="surveyEntryQrBtn" title="打开问卷弹窗：查看二维码、复制填写链接">📱 扫码 / 复制链接</button>
           </div>
         </div>
@@ -524,17 +524,17 @@
         <div class="side-exam-types" id="sideExamTypesList"></div>
       </div>
 
-      <!-- 问卷入口③：右侧边栏 · 使用体验调研（手机端会出现在页面底部） -->
+      <!-- 问卷入口③：右侧边栏 · 使用体验与学习观调研（手机端会出现在页面底部） -->
       <div class="side-card survey-side-card" id="surveySideCard">
         <div class="side-card-head">
           <h3>📝 使用体验调研</h3>
           <span class="side-card-sub survey-done-pill hidden">✓ 已填写</span>
         </div>
-        <p class="survey-side-desc">《矩阵之下》整卷练习使用体验及游戏化学习想法调研</p>
+        <p class="survey-side-desc">《矩阵之下》网站使用体验与学习观调研</p>
         <div class="survey-side-tags">
           <span class="pill blue">腾讯问卷 · 已发布</span>
-          <span class="pill amber">⏱ 约 2 分钟</span>
-          <span class="pill">7 题 · 答案无对错</span>
+          <span class="pill amber">⏱ 约 3 分钟</span>
+          <span class="pill">9 题 · 全部选答</span>
         </div>
         <button class="btn-duo btn-blue btn-sm btn-block" id="surveySideOpenBtn" style="margin-top:10px;" title="打开问卷弹窗：二维码 / 复制链接 / 直达填写">📝 打开问卷入口</button>
       </div>
@@ -1674,37 +1674,41 @@
         <div>
           <span class="preview-badge" style="background:#EEF2FF;color:#4338CA;">腾讯问卷 · 已发布</span>
           <span class="preview-badge survey-done-pill hidden" style="background:#DCFCE7;color:#15803D;">✓ 已填写</span>
-          <h2>《矩阵之下》整卷练习使用体验及游戏化学习想法调研</h2>
+          <h2>《矩阵之下》网站使用体验与学习观调研</h2>
         </div>
         <button class="close-x" id="surveyCloseBtn" title="关闭 (Esc)">✕</button>
       </div>
-      <p class="survey-modal-sub">微信 / 浏览器扫码填写，约 2 分钟完成。5 道选择题 + 2 道开放建议题，答案无对错。</p>
+      <div class="hidden" id="surveyGateBanner" style="margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#FFFBEB;border:1.5px solid #F59E0B;color:#92400E;font-size:13px;line-height:1.55;">
+        <strong>🔔 开始第二套真卷前，请先完成一次简短问卷（不可跳过）：</strong><br />
+        本问卷所有 9 题均非强制，点开问卷后欢迎认真作答，<strong>也可以不填直接点问卷底部的「提交」</strong>；提交后点击下方按钮即可立即进入第二套卷子！
+      </div>
+      <p class="survey-modal-sub">本问卷所有题目均非强制，可回答可不回答；但如果愿意作答，希望各位认真填写。约 3 分钟完成，感谢支持！</p>
 
       <!-- 问卷二维码：由填答链接生成的离线 Base64 图（无需联网即可显示，来源：矩阵之下_问卷入口卡.html） -->
       <div class="survey-qr-wrap">
-        <img id="surveyQrImg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAlgAAAJYAQMAAACEqAqfAAAABlBMVEX///8AAABVwtN+AAAACXBIWXMAAA7EAAAOxAGVKw4bAAACyklEQVR4nO3cQXK0IBCGYSwXs5wjzFE82ng0j+IRXLqYkvw0DTSMk6pUZeEf3m+TKPCYXRe0xrlfzNO3mePA4P3qXLm9hJv3fDG+rTuwsLCwsC5t7c7kHqxbmBwtFy6quDg86nDKhIWFhYXVlzXlefdch2Lk9hxWLvooaw26bsfCwsLC+h+tVC7WYO16fpQsH4sNFhYWFhaWtVwcMpETqkPrkMPCwsLCwjIpdejfyofOO8sPzr+wsLCwsC5htal6FLrveGk1qc6smmBhYWFh9WJ9yKQT5KKxfhosLCwsrAtYT2+iTQhJ3HfYqUPRp6A/VNdig4WFhYXVj2V6FN5vuZv9+TsKOcUaywLVDywsLCysTqzms4gyuf2OYnEmWoeMFYOFhYWFdV1L0rarU4SZ82V5lNPnebPvwMLCwsLqxZJC8yqTZeUUbq72OwrJZhekMyujY2FhYWH1YaU8cmd8T0dQZ/FxuNJduwALCwsL67qWy7uMm/YoJFIXqo7Eh0Out2diYWFhYf1R6+lNijrZO9UcW4dS6dEzKywsLCysi1vhl7jvKOdM1buwY6kmeWXMW+3AwsLCwurNSklHUD7mpaVns2/HrkHfzCEXFhYWFlYvVtqSrGHtXc+sfL6TLhYdbhriTq38CxYWFhbWdS3JI9cOmWxqxxx7FOntJW97FGnBgoWFhYXVq5UmS9azd2F9nS0PH1hYWFhYnVhnudmGRsqUJ5fhwapYWFhYWFe2nr5NObOSSGkZiy43dd9RvS/rsLCwsLC6sdK+Q3L6bpQ+7yj9DoUH+2UFFhYWFtblrUlrQOlvlzdfJWNjlWzmz8HCwsLC6tqq+tvVv2/Ku4z3O1hYWFhYXVtSh9YwoVSdSm+zYGFhYWFd3yoptcOLJT/nMNL0t81OZP7u/AsLCwsL6y9abRprD3Nk31F1s0e7JO87sLCwsLB6sH4xX5fFUDmM5FTjAAAAAElFTkSuQmCC" alt="《矩阵之下》使用体验调研 · 腾讯问卷二维码" width="240" height="240" />
+        <img id="surveyQrImg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAlgAAAJYAQMAAACEqAqfAAAABlBMVEX///8AAABVwtN+AAAACXBIWXMAAA7EAAAOxAGVKw4bAAACvklEQVR4nO3cMXLzIBCGYTQuXOoIPoqOZh1NR9ERVKrwiP+HXWDBSmYyk0IO79ckRuJxuh1YiHO/mKdvM8uDwfvVuTK8hMExf7i9zTuwsLCwsC5t7c5kDNY9vCyWCx+qOHl808cpExYWFhZWX9aU3xtzHZLE4TnMXPSrrDXovB0LCwsL6xOtVC7WYO26f5QsL8UGCwsLCwvLWk4emcQdqkPrkMPCwsLCwjIpdej/zIe+d5Yf7H9hYWFhYV3CalP1KHTd8dJqUu1ZNcHCwsLC6sX6IpO+ED801k+DhYWFhXUB6+lNtAkRI+sO++pQ9CnoD9W12GBhYWFh9WetYZWx5W721/co4i5WWnds+kX1nhUWFhYW1l+2qmsR8eksD9t7FIsz0TpkLAkWFhYW1odYWx6RqH7TahKz56mDPs4TsLCwsLD6sJztbqSFRRxZ7T0Kb/vb3u5Z1eensLCwsLD6stoliTt9Zz+bMKWzUVhYWFhYn2ClLGH4oTObjoRZqHxbO7CwsLCw/qx1t8bmTMfb1+dqU0odOgqxYGFhYWFd2nraImKV6izszeq2I1HVDiwsLCysXqyYVwHP9NfbiA/rjkEL1y57VlhYWFhYvVhpU2q152onedk1Sxxv+9tvX46FhYWFdXmryl1Pvhb91pyOLT2KMgELCwsLqzOrbVdP4eeaz8KmfsdW72t52yA5sLCwsLA6sc5yP3s02XsUi4wNVsXCwsLCurL19G3mvO6ISaVFp1frjuYWNhYWFhZWL5b+Ihltv8Pbc7XpcVOHys0KLCwsLKzLW2XmqLXDW8uJXv2PjZTN/DlYWFhYWF1bVX/bS4/iqG9NSN7uZGBhYWFh9WqVfkepOjLiz7NgYWFhYV3fKmmt+N4cfpusvsgt7MMWGywsLCysfqw2zbpjz/2OtuNdktcdWFhYWFg9WL+Yf9AoowCClItEAAAAAElFTkSuQmCC" alt="《矩阵之下》网站使用体验与学习观调研 · 腾讯问卷二维码" width="240" height="240" />
       </div>
-      <div class="survey-qr-hint">📷 手机扫一扫即可填写；在手机上也可直接点下方按钮或复制链接打开</div>
+      <div class="survey-qr-hint">📷 手机扫一扫即可填写（微信扫码后点击二维码或下方确认按钮继续）；电脑端可直接点下方按钮打开</div>
 
       <!-- 问卷标注：状态 / 用时 / 题型 / 填写方式 / 编号 -->
       <div class="survey-notes">
         <div class="survey-note"><span class="survey-note-k">问卷状态</span><span class="survey-note-v">已发布（腾讯问卷 wj.qq.com）· 微信 / 浏览器均可填写</span></div>
-        <div class="survey-note"><span class="survey-note-k">预计用时</span><span class="survey-note-v">约 2 分钟，共 7 题</span></div>
-        <div class="survey-note"><span class="survey-note-k">题型构成</span><span class="survey-note-v">5 道选择题 + 2 道开放建议题 · 答案无对错</span></div>
+        <div class="survey-note"><span class="survey-note-k">预计用时</span><span class="survey-note-v">约 3 分钟，共 9 题（全部选答，可不填直接提交）</span></div>
+        <div class="survey-note"><span class="survey-note-k">题型构成</span><span class="survey-note-v">7 道单选题 + 2 道简答题 · 不强制作答</span></div>
         <div class="survey-note"><span class="survey-note-k">填写方式</span><span class="survey-note-v">手机扫码，或点下方按钮 / 复制链接到微信、浏览器打开</span></div>
-        <div class="survey-note"><span class="survey-note-k">问卷编号</span><span class="survey-note-v" id="surveyIdNote">survey_id：29172707 · hash：4te2 · 场景：调查（7 题）</span></div>
+        <div class="survey-note"><span class="survey-note-k">问卷编号</span><span class="survey-note-v" id="surveyIdNote">survey_id：29247054 · hash：zy7p · 场景：调查（9 题）</span></div>
       </div>
 
       <div class="survey-link-row">
-        <input type="text" id="surveyLinkInput" class="survey-link-input" readonly value="https://wj.qq.com/s2/29172707/4te2" aria-label="问卷填写链接" />
+        <input type="text" id="surveyLinkInput" class="survey-link-input" readonly value="https://wj.qq.com/s2/29247054/zy7p" aria-label="问卷填写链接" />
         <button class="btn-duo btn-outline btn-sm" id="surveyCopyBtn" title="复制填写链接">📋 复制链接</button>
       </div>
 
       <div class="survey-modal-actions">
-        <a class="btn-duo btn-green btn-block" id="surveyModalOpenLink" data-survey-link href="https://wj.qq.com/s2/29172707/4te2" target="_blank" rel="noopener">📝 在新页面打开问卷填写 ↗</a>
-        <button class="btn-duo btn-ghost btn-block survey-filled-btn" id="surveyFilledBtn">✓ 我已填写，感谢反馈</button>
+        <a class="btn-duo btn-green btn-block" id="surveyModalOpenLink" data-survey-link href="https://wj.qq.com/s2/29247054/zy7p" target="_blank" rel="noopener">📝 打开问卷填写 / 提交 ↗</a>
+        <button class="btn-duo btn-ghost btn-block survey-filled-btn" id="surveyFilledBtn">✓ 我已提交问卷，继续使用</button>
       </div>
-      <div class="survey-meta">ℹ️ 问卷由腾讯问卷（wj.qq.com）承载，点击「立即填写 / 打开问卷」将跳转至腾讯问卷页面填写。</div>
+      <div class="survey-meta">ℹ️ 问卷由腾讯问卷（wj.qq.com）承载，全部题目均为选答，打开后可认真填写或直接拉到底部提交。</div>
     </div>
   </div>
 

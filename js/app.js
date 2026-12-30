@@ -17,9 +17,10 @@
   // 标注：问卷已发布；填答链接 https://wj.qq.com/s2/29172707/4te2（survey_id：29172707 · hash：4te2 · 调查 7 题）
   // 如需更换问卷，只改这里：侧栏入口、整卷横幅、右侧卡片、弹窗内的链接与编号标注都会自动同步
   const SURVEY = {
-    id: "29172707",
-    hash: "4te2",
-    url: "https://wj.qq.com/s2/29172707/4te2"
+    id: "29247054",
+    hash: "zy7p",
+    url: "https://wj.qq.com/s2/29247054/zy7p",
+    storageKey: "linalg_survey_filled_29247054"
   };
 
   // ==================== 默认存档状态 ====================
@@ -260,33 +261,72 @@
     toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
   }
 
-  // ==================== 问卷入口（腾讯问卷 · 使用体验调研） ====================
+  // ==================== 问卷入口（腾讯问卷 · 网站使用体验与学习观调研 + 第二套卷子必弹门控） ====================
+  let surveyMandatoryGate = false;
+  let surveyLinkVisited = false;
+  let pendingExamAfterSurvey = null;
+
+  function isSurveyCompleted() {
+    try {
+      if (localStorage.getItem(SURVEY.storageKey) === "1") return true;
+    } catch {}
+    return state.surveyFilledId === SURVEY.id;
+  }
+
+  function getAllTouchedExamIds() {
+    const ids = new Set();
+    const collect = st => {
+      if (!st || typeof st !== "object") return;
+      Object.keys(st.examRecords || {}).forEach(id => ids.add(id));
+      Object.keys(st.examProgress || {}).forEach(id => ids.add(id));
+    };
+    collect(state);
+    try {
+      const maRaw = localStorage.getItem("linalg_mathan_state_v1");
+      if (maRaw) collect(JSON.parse(maRaw));
+    } catch {}
+    return ids;
+  }
+
   function applySurveyConfig() {
     document.querySelectorAll("[data-survey-link]").forEach(a => a.setAttribute("href", SURVEY.url));
     const input = document.getElementById("surveyLinkInput");
     if (input) input.value = SURVEY.url;
     const idNote = document.getElementById("surveyIdNote");
-    if (idNote) idNote.textContent = `survey_id：${SURVEY.id} · hash：${SURVEY.hash} · 场景：调查（7 题）`;
+    if (idNote) idNote.textContent = `survey_id：${SURVEY.id} · hash：${SURVEY.hash} · 场景：调查（9 题，全选答）`;
     const subMeta = document.getElementById("surveyEntrySubMeta");
     if (subMeta) subMeta.textContent = `填写链接 ${SURVEY.url.replace(/^https?:\/\//, "")}（survey_id：${SURVEY.id} · hash：${SURVEY.hash}）`;
   }
 
-  function openSurveyModal() {
+  function openSurveyModal(opts = {}) {
     const modal = document.getElementById("surveyModal");
     if (!modal) return;
+    surveyMandatoryGate = !!opts.mandatory;
+    if (surveyMandatoryGate) {
+      surveyLinkVisited = false;
+    }
     renderSurveyState();
     modal.classList.remove("hidden");
   }
 
-  function closeSurveyModal() {
+  function closeSurveyModal(force = false) {
+    if (surveyMandatoryGate && !force) {
+      showToast("📝 写第二套卷子前请先打开问卷（可不填直接点提交），不可跳过哦～");
+      return;
+    }
+    surveyMandatoryGate = false;
     const modal = document.getElementById("surveyModal");
     if (modal) modal.classList.add("hidden");
   }
 
   function copySurveyLink() {
+    if (surveyMandatoryGate) {
+      surveyLinkVisited = true;
+      renderSurveyState();
+    }
     const onOk = () => {
       window.DuoSound.click();
-      showToast("📋 问卷链接已复制，打开微信 / 浏览器粘贴即可填写～");
+      showToast("📋 问卷链接已复制，打开微信 / 浏览器粘贴即可填写（可不填直接提交）～");
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(SURVEY.url).then(onOk).catch(() => fallbackCopyText(SURVEY.url, onOk));
@@ -297,27 +337,56 @@
 
   // 标注「我已填写」后，各入口的「✓ 已填写」徽标与按钮文案同步更新
   function renderSurveyState() {
-    const filled = !!state.surveyFilled;
+    const filled = isSurveyCompleted();
     document.querySelectorAll(".survey-done-pill").forEach(el => el.classList.toggle("hidden", !filled));
     const sideStatus = document.getElementById("surveySideStatus");
     if (sideStatus) sideStatus.textContent = filled ? "✓ 已填写 · 感谢反馈" : "腾讯问卷 · 已发布";
     const sideBtn = document.getElementById("surveySideOpenBtn");
     if (sideBtn) sideBtn.textContent = filled ? "✓ 已填写 · 再次打开问卷入口" : "📝 打开问卷入口";
+
+    const closeBtn = document.getElementById("surveyCloseBtn");
+    if (closeBtn) closeBtn.classList.toggle("hidden", surveyMandatoryGate);
+    const gateBanner = document.getElementById("surveyGateBanner");
+    if (gateBanner) gateBanner.classList.toggle("hidden", !surveyMandatoryGate);
+
     const filledBtn = document.getElementById("surveyFilledBtn");
     if (filledBtn) {
-      filledBtn.disabled = filled;
-      filledBtn.textContent = filled ? "✓ 已标记为已填写 · 感谢你的反馈" : "✓ 我已填写，感谢反馈";
+      if (surveyMandatoryGate) {
+        filledBtn.disabled = !surveyLinkVisited;
+        filledBtn.classList.toggle("btn-blue", surveyLinkVisited);
+        filledBtn.classList.toggle("btn-ghost", !surveyLinkVisited);
+        filledBtn.textContent = surveyLinkVisited
+          ? "✅ 我已提交问卷，立即进入第二套卷子 ▶"
+          : "🔒 请先点击上方「打开问卷」或复制链接（可不填直接提交）";
+      } else {
+        filledBtn.classList.remove("btn-blue");
+        filledBtn.classList.add("btn-ghost");
+        filledBtn.disabled = filled;
+        filledBtn.textContent = filled ? "✓ 已标记为已填写 · 感谢你的反馈" : "✓ 我已提交问卷，感谢反馈";
+      }
     }
   }
 
   function markSurveyFilled() {
-    if (state.surveyFilled) return;
+    if (surveyMandatoryGate && !surveyLinkVisited) {
+      showToast("请先点击上方「打开问卷填写 / 提交」，不填也可直接点问卷底部的提交～");
+      return;
+    }
     state.surveyFilled = Date.now();
+    state.surveyFilledId = SURVEY.id;
+    try { localStorage.setItem(SURVEY.storageKey, "1"); } catch {}
     saveState();
     window.DuoSound.click();
+    const pending = pendingExamAfterSurvey;
+    pendingExamAfterSurvey = null;
+    surveyMandatoryGate = false;
     renderSurveyState();
-    closeSurveyModal();
-    showToast("🎉 感谢填写体验调研！你的反馈会帮助「矩阵之下」变得更好～");
+    closeSurveyModal(true);
+    showToast("🎉 感谢完成体验调研！你的反馈会帮助我们越做越好～");
+    if (pending && pending.examId) {
+      if (pending.host) activeExamHost = pending.host;
+      openExamArena(pending.examId, pending.mode || "step", true);
+    }
   }
 
   // ==================== 引导对话框（秩宝向导） ====================
@@ -1029,9 +1098,20 @@
     }, 1000);
   }
 
-  function openExamArena(examId, mode = "step") {
+  function openExamArena(examId, mode = "step", bypassSurveyGate = false) {
     const ex = getExamList().find(e => e.id === examId);
     if (!ex) return;
+
+    // 写第二套不同卷子时强制弹出新问卷（不可跳过，但问卷全选答、可不填直接提交）
+    if (!bypassSurveyGate && !isSurveyCompleted()) {
+      const touchedIds = getAllTouchedExamIds();
+      if (touchedIds.size >= 1 && !touchedIds.has(examId)) {
+        pendingExamAfterSurvey = { examId, mode, host: activeExamHost };
+        document.getElementById("examBriefModal").classList.add("hidden");
+        openSurveyModal({ mandatory: true });
+        return;
+      }
+    }
 
     // 重新开始：清掉该卷已保存的旧进度快照
     clearExamProgress(ex.id);
@@ -5206,10 +5286,12 @@
           VIZ_WIDGET.closeDemoModal();
           return;
         }
-        ["mistakeExportModal", "diagnosticModal", "cheatsheetModal", "guidebookModal", "levelPreviewModal", "examBriefModal", "surveyModal"].forEach(id => {
+        ["mistakeExportModal", "diagnosticModal", "cheatsheetModal", "guidebookModal", "levelPreviewModal", "examBriefModal"].forEach(id => {
           const el = document.getElementById(id);
           if (el && !el.classList.contains("hidden")) el.classList.add("hidden");
         });
+        const sm = document.getElementById("surveyModal");
+        if (sm && !sm.classList.contains("hidden")) closeSurveyModal();
         return;
       }
 
@@ -5749,8 +5831,26 @@
     document.getElementById("surveyCopyBtn").addEventListener("click", copySurveyLink);
     document.getElementById("surveyFilledBtn").addEventListener("click", markSurveyFilled);
     document.querySelectorAll("[data-survey-link]").forEach(a => {
-      a.addEventListener("click", () => window.DuoSound.click());
+      a.addEventListener("click", () => {
+        window.DuoSound.click();
+        if (surveyMandatoryGate) {
+          surveyLinkVisited = true;
+          renderSurveyState();
+        }
+      });
     });
+    const qrImgEl = document.getElementById("surveyQrImg");
+    if (qrImgEl) {
+      qrImgEl.style.cursor = "pointer";
+      qrImgEl.title = "手机扫码后点击此处也可解锁下方确认按钮";
+      qrImgEl.addEventListener("click", () => {
+        if (surveyMandatoryGate && !surveyLinkVisited) {
+          surveyLinkVisited = true;
+          renderSurveyState();
+          showToast("📱 已记录扫码，提交问卷后点下方按钮即可进入第二套卷子～");
+        }
+      });
+    }
     // 初始化 AI 记忆库与大肥鱼 BYOK 伴学 UI 控制器
     if (MEM_UI) {
       MEM_UI.init({
