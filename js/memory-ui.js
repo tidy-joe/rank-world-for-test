@@ -1520,8 +1520,12 @@ window.LinalgMemoryUI = (function () {
       saveAndSync();
       if (window.DuoSound) window.DuoSound.correct();
       if (res.applied.length) {
+        if (window.LinalgPet) {
+          const kRes = window.LinalgPet.grantKnowledge(25, "提炼并沉淀 AI 认知记忆");
+          if (window.LinalgPetUI) window.LinalgPetUI.notifyKnowledgeGain(kRes);
+        }
         const desc = res.applied.map(x => `${x.op === "REINFORCE" ? "强化×" + x.memory.reinforceCount : x.op === "UPDATE" ? "更新" : "新增"}「${x.memory.summary.slice(0, 18)}…」`).join("；");
-        if (host && host.showToast) host.showToast(`🧠 已沉淀 ${res.applied.length} 条 Memory：${desc}`);
+        if (host && host.showToast) host.showToast(`🧠 已沉淀 ${res.applied.length} 条 Memory（学识 +25）：${desc}`);
       } else {
         if (host && host.showToast) host.showToast("✓ 已更新对话摘要（本轮无新增独立踩坑点）");
       }

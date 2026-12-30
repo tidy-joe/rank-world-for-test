@@ -1544,7 +1544,11 @@
         state.mistakes = (state.mistakes || []).filter(id => id !== qid);
         saveState();
         renderMathanAll();
-        showToast("已移出错题本！");
+        if (window.LinalgPet) {
+          const kRes = window.LinalgPet.grantKnowledge(20, "攻克一道数分错题");
+          if (window.LinalgPetUI) window.LinalgPetUI.notifyKnowledgeGain(kRes);
+        }
+        showToast("已移出错题本！大肥鱼学识 +20 📚");
       });
     });
     listEl.querySelectorAll("[data-copy-lm]").forEach(b => {
@@ -2163,6 +2167,15 @@
     const litTotal = ITEMS.filter(it => !!state.discoveredKps[it.id]).length;
     const newKps = session.newlyLitKps || [];
 
+    let petKnowText = "";
+    if (window.LinalgPet) {
+      const knowGain = (acc === 100 ? 55 : 40) + newKps.length * 15;
+      const lvLabel = session.levelId ? `通关数分关卡 ${session.levelId}` : "完成数分错题特训";
+      const kRes = window.LinalgPet.grantKnowledge(knowGain, lvLabel);
+      if (window.LinalgPetUI) window.LinalgPetUI.notifyKnowledgeGain(kRes);
+      petKnowText = `<div style="margin-top:4px;">📚 大肥鱼学识 <strong>+${knowGain}</strong>${kRes.leveledUp ? ` · 升至 <strong>Lv.${kRes.after.lv} ${kRes.after.title}</strong>！` : `（当前 Lv.${kRes.after.lv} ${kRes.after.title}）`}</div>`;
+    }
+
     document.getElementById("maCelMascot").innerHTML = renderMascot("celebrate");
     document.getElementById("maCelTitle").textContent = acc === 100 ? "完美通关！零失误 🌟" : "本关完成！🎉";
     document.getElementById("maCelSub").textContent = session.levelId
@@ -2176,8 +2189,8 @@
     const bonusEl = document.getElementById("maCelBonusList");
     if (bonusEl) {
       bonusEl.innerHTML = newKps.length
-        ? `✨ 本次新点亮知识点：<strong>${newKps.join("、")}</strong>`
-        : "🧩 本关涉及知识点均已点亮，熟练度 +1！";
+        ? `✨ 本次新点亮知识点：<strong>${newKps.join("、")}</strong>${petKnowText}`
+        : `🧩 本关涉及知识点均已点亮，熟练度 +1！${petKnowText}`;
       bonusEl.classList.remove("hidden");
     }
 
@@ -2219,6 +2232,7 @@
   // ==================== 学科切换（线代 ↔ 数分，状态完全隔离） ====================
   function closeMathanTransient() {
     if (MEM_UI) MEM_UI.closeAllModals();
+    if (window.LinalgPetUI) window.LinalgPetUI.closePetHouse();
     if (noteModalTimer) {
       clearTimeout(noteModalTimer);
       noteModalTimer = null;
@@ -2740,6 +2754,10 @@
       if (currentSubject !== "mathan") return;
 
       if (e.key === "Escape") {
+        if (window.LinalgPetUI && window.LinalgPetUI.hasOpenModal()) {
+          window.LinalgPetUI.closePetHouse();
+          return;
+        }
         if (MEM_UI && MEM_UI.hasOpenModal()) {
           MEM_UI.closeAllModals();
           return;
@@ -2848,6 +2866,7 @@
   bindMathanEvents();
   applySavedSubject();
   renderMathanAll();
+  if (window.LinalgPetUI) window.LinalgPetUI.syncAllMascots();
   if (currentSubject === "mathan" && !state.onboarded) openMathanOnboarding();
 
   window.MathanApp = {

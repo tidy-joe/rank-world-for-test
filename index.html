@@ -123,6 +123,7 @@
           <span id="mobKp">🧩 0/64</span>
           <span id="mobTypes">🎯 0/9</span>
           <span id="mobExams">📝 0/26</span>
+          <button class="mob-tool-btn" id="linalgMobPetBtn" title="打开大肥鱼宠物小屋">🐾</button>
           <button class="mob-tool-btn" id="linalgMobThemeBtn" title="切换界面风格：静雅风 / 经典风">🎨</button>
           <button class="mob-tool-btn" id="linalgMobAiBtn" title="配置我的 AI Key">🔑</button>
           <button class="subject-mob-switch" id="linalgMobSwitchBtn" title="切换到分析之下">⇄ 数分</button>
@@ -498,6 +499,7 @@
           <button class="btn-duo btn-outline btn-sm" id="guideOpenNotesBtn">本关笔记</button>
           <button class="btn-duo btn-ghost btn-sm" id="guideNextTipBtn" title="换一条学习指引">💡</button>
         </div>
+        <div class="pet-mini-card" id="linalgPetMiniBar"></div>
       </div>
 
       <!-- 大邮考纲覆盖进度卡 -->
@@ -629,6 +631,7 @@
         <div class="mobile-stats">
           <span id="maMobKp">🧩 0/46</span>
           <span id="maMobTypes">🎯 0/5</span>
+          <button class="mob-tool-btn" id="mathanMobPetBtn" title="打开大肥鱼宠物小屋">🐾</button>
           <button class="mob-tool-btn" id="mathanMobThemeBtn" title="切换界面风格：静雅风 / 经典风">🎨</button>
           <button class="mob-tool-btn" id="mathanMobAiBtn" title="配置我的 AI Key">🔑</button>
           <button class="subject-mob-switch" id="mathanMobSwitchBtn" title="切换到矩阵之下">⇄ 线代</button>
@@ -872,6 +875,7 @@
           <button class="btn-duo btn-outline btn-sm" id="maGuideOpenNotesBtn">本关笔记</button>
           <button class="btn-duo btn-ghost btn-sm" id="maGuideNextTipBtn" title="换一条学习指引">💡</button>
         </div>
+        <div class="pet-mini-card" id="mathanPetMiniBar"></div>
       </div>
 
       <div class="side-card">
@@ -1829,6 +1833,48 @@
     </div>
   </div>
 
+  <!-- 🏠 大肥鱼宠物小屋弹窗（学识成长 + 免费零食 + 解锁/AI 定制装饰 + 自定义三视图复用） -->
+  <div class="modal-backdrop hidden" id="petHouseModal">
+    <div class="duo-modal pet-house-modal-box">
+      <div class="modal-top-bar">
+        <div>
+          <span class="preview-badge" style="background:#EEF2FF;color:#2F5BEA;">🐾 大肥鱼伴学小屋 · 双学科共享</span>
+          <h2 id="petStageName">大肥鱼 · Lv.1 数学萌新</h2>
+        </div>
+        <button class="close-x" id="petHouseCloseBtn" title="关闭 (Esc)">✕</button>
+      </div>
+
+      <!-- 顶部大肥鱼互动展示台（支持正/侧/背三视图实时预览） -->
+      <div class="pet-stage-card">
+        <div class="pet-stage-left">
+          <div class="pet-stage-avatar" id="petStageAvatar" title="点击摸摸头～"></div>
+          <div class="pet-view-switch" id="petViewSwitch" title="切换预览角色正/侧/背三视图，实时检查装饰复用效果">
+            <button type="button" class="pet-view-btn active" data-pet-view="front">正面</button>
+            <button type="button" class="pet-view-btn" data-pet-view="side">侧面</button>
+            <button type="button" class="pet-view-btn" data-pet-view="back">背面</button>
+          </div>
+        </div>
+        <div class="pet-stage-right">
+          <div class="pet-stage-bubble" id="petStageBubble">嗨呀～通关刷题可以帮我涨学识，还能免费领零食和给我换装哟！</div>
+          <div class="pet-stage-know-line" id="petStageKnowText">📚 学识 0 / 60</div>
+          <div class="duo-bar"><div class="duo-bar-fill" id="petStageKnowFill" style="width:0%"></div></div>
+          <div class="pet-stage-bottom">
+            <div class="bank-pills" id="petStageStatPills"></div>
+            <button type="button" class="btn-duo btn-outline btn-xs" id="petStagePatBtn">👋 摸摸头</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="exam-filter-tabs" id="petHouseTabs" style="margin-bottom:12px;">
+        <button type="button" class="exam-tab active" data-pet-tab="interact">🐟 免费零食与学识</button>
+        <button type="button" class="exam-tab" data-pet-tab="wardrobe">👔 服装与 AI 定制</button>
+        <button type="button" class="exam-tab" data-pet-tab="avatar">🎭 三视图与装饰对齐</button>
+      </div>
+
+      <div class="pet-house-body" id="petHouseBody"></div>
+    </div>
+  </div>
+
   <!-- Toast 轻提示 -->
   <div class="toast hidden" id="toast"></div>
 
@@ -1861,6 +1907,8 @@
   <script src="js/memory-engine.js"></script>
   <script src="js/ai-tutor.js"></script>
   <script src="js/memory-ui.js"></script>
+  <script src="js/pet-engine.js"></script>
+  <script src="js/pet-ui.js"></script>
   <script src="js/app.js"></script>
   <script src="js/mathan-app.js"></script>
 </body>

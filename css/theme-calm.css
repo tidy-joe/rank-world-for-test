@@ -959,7 +959,8 @@ body.theme-calm .card-detail-toggle:hover {
   }
   body.theme-calm .tutor-modal-box,
   body.theme-calm .ai-comp-modal-box,
-  body.theme-calm .ai-cfg-modal-box {
+  body.theme-calm .ai-cfg-modal-box,
+  body.theme-calm .pet-house-modal-box {
     border-radius: 0 !important;
     border: none;
     box-shadow: none;
