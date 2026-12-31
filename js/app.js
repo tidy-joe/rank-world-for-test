@@ -773,6 +773,42 @@
     return true;
   }
 
+  let pendingMistakeReasonCtx = null;
+
+  function openMistakeReasonModal(ex, item) {
+    const modal = document.getElementById("mistakeReasonModal");
+    const inp = document.getElementById("mrReasonInput");
+    if (!modal || !inp) return;
+    pendingMistakeReasonCtx = { ex, item };
+    const titleEl = document.getElementById("mrModalTitle");
+    if (titleEl) titleEl.textContent = `顺手记下「${item.no || "本题"}」的错因`;
+    inp.value = "";
+    modal.classList.remove("hidden");
+    setTimeout(() => { try { inp.focus(); } catch {} }, 40);
+  }
+
+  function closeMistakeReasonModal(saveReason) {
+    const modal = document.getElementById("mistakeReasonModal");
+    const inp = document.getElementById("mrReasonInput");
+    const ctx = pendingMistakeReasonCtx;
+    pendingMistakeReasonCtx = null;
+    if (modal) modal.classList.add("hidden");
+    if (!ctx) return;
+    if (saveReason && inp) {
+      const reason = String(inp.value || "").trim();
+      if (reason) {
+        const es = getExamState();
+        const hit = (es.examMistakes || []).find(m => m.id === ctx.item.id);
+        if (hit) {
+          hit.reason = reason;
+          saveExamState();
+          if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
+          showToast(`✅ 已保存错因：${reason.slice(0, 24)}${reason.length > 24 ? "…" : ""}`);
+        }
+      }
+    }
+  }
+
   function toggleExamItemMistake(ex, item) {
     const es = getExamState();
     es.examMistakes = es.examMistakes || [];
@@ -780,15 +816,21 @@
     if (exists) {
       es.examMistakes = es.examMistakes.filter(m => m.id !== item.id);
       showToast(`已将「${item.no}」移出错题本`);
+      saveExamState();
+      if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
+      if (examSession) {
+        renderExamJumpBar();
+        renderExamSheet();
+      }
     } else {
-      addExamMistake(ex, item, "主动标记大题错题");
-      showToast(`📌 已将「${item.no}」加入错题本！`);
-    }
-    saveExamState();
-    if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
-    if (examSession) {
-      renderExamJumpBar();
-      renderExamSheet();
+      addExamMistake(ex, item, "主动标记错题");
+      saveExamState();
+      if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
+      if (examSession) {
+        renderExamJumpBar();
+        renderExamSheet();
+      }
+      openMistakeReasonModal(ex, item);
     }
   }
 
@@ -5943,6 +5985,38 @@
         }
       });
     }
+    // 绑定「标记错题 · 填写错因」轻弹窗事件
+    const mrModal = document.getElementById("mistakeReasonModal");
+    if (mrModal) {
+      const mrClose = document.getElementById("mrCloseBtn");
+      const mrSkip = document.getElementById("mrSkipBtn");
+      const mrSave = document.getElementById("mrSaveBtn");
+      const mrInp = document.getElementById("mrReasonInput");
+      if (mrClose) mrClose.addEventListener("click", () => closeMistakeReasonModal(false));
+      if (mrSkip) mrSkip.addEventListener("click", () => closeMistakeReasonModal(false));
+      if (mrSave) mrSave.addEventListener("click", () => { window.DuoSound.click(); closeMistakeReasonModal(true); });
+      mrModal.addEventListener("click", e => { if (e.target === mrModal) closeMistakeReasonModal(false); });
+      mrModal.querySelectorAll("[data-mr-chip]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          window.DuoSound.click();
+          if (!mrInp) return;
+          const tag = btn.dataset.mrChip || "";
+          const cur = mrInp.value.trim();
+          mrInp.value = cur ? (cur.includes(tag) ? cur : `${cur}；${tag}`) : tag;
+          mrInp.focus();
+        });
+      });
+      if (mrInp) {
+        mrInp.addEventListener("keydown", e => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            window.DuoSound.click();
+            closeMistakeReasonModal(true);
+          }
+        });
+      }
+    }
+
     // 初始化 AI 记忆库与大肥鱼 BYOK 伴学 UI 控制器
     if (MEM_UI) {
       MEM_UI.init({

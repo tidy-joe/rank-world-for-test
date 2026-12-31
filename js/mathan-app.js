@@ -1475,7 +1475,7 @@
           </div>
           ${renderNoteBlockHtml(e.id)}
           <div class="mistake-drawer-tools">
-            <div class="bank-pills">${patBadges}</div>
+            <div class="bank-pills">${e.isExam && q.reason ? `<span class="pill red">🎯 错因：${escapeHtmlText(q.reason)}</span>` : ""}${patBadges}</div>
             <div class="exam-q-tools-right">
               <button type="button" class="copy-ai-btn" data-copy-lm="${escapeHtmlText(e.id)}">📋 复制问 AI</button>
             </div>

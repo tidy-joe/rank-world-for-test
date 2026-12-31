@@ -9511,6 +9511,32 @@ body.theme-calm .card-detail-toggle:hover {
     </div>
   </div>
 
+  <!-- 标记错题 · 填写错因轻弹窗（线代与数分整卷考场共用） -->
+  <div class="modal-backdrop hidden" id="mistakeReasonModal" style="z-index:340;">
+    <div class="duo-modal" style="max-width:480px;width:min(94vw,480px);padding:20px 22px;">
+      <div class="modal-top-bar" style="margin-bottom:10px;">
+        <div>
+          <span class="preview-badge" style="background:#FEE2E2;color:#B91C1C;">📌 已标为错题</span>
+          <h2 id="mrModalTitle" style="font-size:17px;margin:4px 0 0;">顺手记下这道题的错因</h2>
+        </div>
+        <button class="close-x" id="mrCloseBtn" title="直接标记（不写错因）">✕</button>
+      </div>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">点选常见错因标签，或直接输入你自己的错因（下次遇到同类型题时会自动提醒你）：</div>
+      <div id="mrQuickChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+        <button type="button" class="btn-duo btn-outline btn-xs" data-mr-chip="概念/公式记混">🧠 概念/公式记混</button>
+        <button type="button" class="btn-duo btn-outline btn-xs" data-mr-chip="变形/思路卡壳">🔧 变形/思路卡壳</button>
+        <button type="button" class="btn-duo btn-outline btn-xs" data-mr-chip="漏条件/边界/符号">⚠️ 漏条件/边界/符号</button>
+        <button type="button" class="btn-duo btn-outline btn-xs" data-mr-chip="计算粗心">🔢 计算粗心</button>
+        <button type="button" class="btn-duo btn-outline btn-xs" data-mr-chip="步骤漏写/不规范">📋 步骤不规范</button>
+      </div>
+      <textarea id="mrReasonInput" class="note-modal-textarea" rows="3" placeholder="写下你的具体错因（选填，例如：换元忘了改上下限 / 重根特解漏乘 x）…"></textarea>
+      <div class="note-modal-footer" style="margin-top:12px;">
+        <button type="button" class="btn-duo btn-ghost btn-sm" id="mrSkipBtn">暂不填写，直接标记</button>
+        <button type="button" class="btn-duo btn-green btn-sm" id="mrSaveBtn">✅ 保存错因</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 题目笔记编辑弹窗（旧版保底保留） -->
   <div class="modal-backdrop hidden" id="noteModal">
     <div class="duo-modal note-modal-box">
@@ -26523,6 +26549,7 @@ window.LearningMemory = (function () {
       seen.add(m.id);
       const th = threads[m.id];
       const uNote = notesMap[m.id] && String(notesMap[m.id].text || "").trim();
+      const customReason = m.reason && m.reason !== "主动标记错题" && m.reason !== "主动标记大题错题" ? String(m.reason).trim() : "";
       matched.push({
         qid: m.id,
         source: "exam",
@@ -26532,6 +26559,7 @@ window.LearningMemory = (function () {
         kpId: targetKp,
         kpName: typeLabel,
         addedAt: Number(m.addedAt || 0),
+        reason: customReason,
         noteText: uNote || "",
         hasThread: !!(th && ((th.messages && th.messages.length) || th.summary))
       });
@@ -28280,6 +28308,7 @@ window.LinalgMemoryUI = (function () {
         <div class="mem-recall-item type-pitfall">
           <div class="mem-recall-item-top">
             <span class="mem-type-badge">${it.source === "exam" ? "📝 整卷" : "🗺️ 天梯"} · ${esc(it.title)}</span>
+            ${it.reason ? `<span class="mem-reason-pill exact">🎯 错因：${esc(it.reason)}</span>` : ""}
             ${it.noteText ? '<span class="mem-reason-pill exact">📝 有我的笔记</span>' : ""}
             ${it.hasThread ? '<span class="mem-reason-pill exact">💬 有 AI 对话</span>' : ""}
           </div>
@@ -28534,6 +28563,7 @@ window.LinalgMemoryUI = (function () {
         prompt: m.prompt || "",
         kpId,
         kpName: TAGS ? TAGS.getKpName(kpId) : kpId,
+        reason: m.reason && m.reason !== "主动标记错题" && m.reason !== "主动标记大题错题" ? String(m.reason).trim() : "",
         noteText: (notesMap[m.id] && String(notesMap[m.id].text || "").trim()) || "",
         hasThread: !!(store.threads && store.threads[m.id] && (store.threads[m.id].messages || []).length)
       });
@@ -28566,7 +28596,7 @@ window.LinalgMemoryUI = (function () {
           ${g.items.map(it => `
             <div style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft,#f8fafc);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <div style="flex:1;min-width:220px;">
-                <div style="font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:3px;">${it.source === "exam" ? "📝" : "🗺️"} ${esc(it.title)}${it.noteText ? " · 📝 已记笔记" : ""}${it.hasThread ? " · 💬 已有对话" : ""}</div>
+                <div style="font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:3px;">${it.source === "exam" ? "📝" : "🗺️"} ${esc(it.title)}${it.reason ? ` · 🎯 ${esc(it.reason)}` : ""}${it.noteText ? " · 📝 已记笔记" : ""}${it.hasThread ? " · 💬 已有对话" : ""}</div>
                 ${it.noteText ? `<div style="font-size:13px;font-weight:700;color:#92400e;margin-bottom:3px;">📝 我的笔记：${esc(it.noteText)}</div>` : ""}
                 <div style="font-size:13.5px;line-height:1.5;">${esc(MEM.cleanMathText(it.prompt || "").slice(0, 120))}${(it.prompt || "").length > 120 ? "…" : ""}</div>
               </div>
@@ -32581,6 +32611,42 @@ window.LinalgPetUI = (function () {
     return true;
   }
 
+  let pendingMistakeReasonCtx = null;
+
+  function openMistakeReasonModal(ex, item) {
+    const modal = document.getElementById("mistakeReasonModal");
+    const inp = document.getElementById("mrReasonInput");
+    if (!modal || !inp) return;
+    pendingMistakeReasonCtx = { ex, item };
+    const titleEl = document.getElementById("mrModalTitle");
+    if (titleEl) titleEl.textContent = `顺手记下「${item.no || "本题"}」的错因`;
+    inp.value = "";
+    modal.classList.remove("hidden");
+    setTimeout(() => { try { inp.focus(); } catch {} }, 40);
+  }
+
+  function closeMistakeReasonModal(saveReason) {
+    const modal = document.getElementById("mistakeReasonModal");
+    const inp = document.getElementById("mrReasonInput");
+    const ctx = pendingMistakeReasonCtx;
+    pendingMistakeReasonCtx = null;
+    if (modal) modal.classList.add("hidden");
+    if (!ctx) return;
+    if (saveReason && inp) {
+      const reason = String(inp.value || "").trim();
+      if (reason) {
+        const es = getExamState();
+        const hit = (es.examMistakes || []).find(m => m.id === ctx.item.id);
+        if (hit) {
+          hit.reason = reason;
+          saveExamState();
+          if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
+          showToast(`✅ 已保存错因：${reason.slice(0, 24)}${reason.length > 24 ? "…" : ""}`);
+        }
+      }
+    }
+  }
+
   function toggleExamItemMistake(ex, item) {
     const es = getExamState();
     es.examMistakes = es.examMistakes || [];
@@ -32588,15 +32654,21 @@ window.LinalgPetUI = (function () {
     if (exists) {
       es.examMistakes = es.examMistakes.filter(m => m.id !== item.id);
       showToast(`已将「${item.no}」移出错题本`);
+      saveExamState();
+      if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
+      if (examSession) {
+        renderExamJumpBar();
+        renderExamSheet();
+      }
     } else {
-      addExamMistake(ex, item, "主动标记大题错题");
-      showToast(`📌 已将「${item.no}」加入错题本！`);
-    }
-    saveExamState();
-    if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
-    if (examSession) {
-      renderExamJumpBar();
-      renderExamSheet();
+      addExamMistake(ex, item, "主动标记错题");
+      saveExamState();
+      if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
+      if (examSession) {
+        renderExamJumpBar();
+        renderExamSheet();
+      }
+      openMistakeReasonModal(ex, item);
     }
   }
 
@@ -37751,6 +37823,38 @@ window.LinalgPetUI = (function () {
         }
       });
     }
+    // 绑定「标记错题 · 填写错因」轻弹窗事件
+    const mrModal = document.getElementById("mistakeReasonModal");
+    if (mrModal) {
+      const mrClose = document.getElementById("mrCloseBtn");
+      const mrSkip = document.getElementById("mrSkipBtn");
+      const mrSave = document.getElementById("mrSaveBtn");
+      const mrInp = document.getElementById("mrReasonInput");
+      if (mrClose) mrClose.addEventListener("click", () => closeMistakeReasonModal(false));
+      if (mrSkip) mrSkip.addEventListener("click", () => closeMistakeReasonModal(false));
+      if (mrSave) mrSave.addEventListener("click", () => { window.DuoSound.click(); closeMistakeReasonModal(true); });
+      mrModal.addEventListener("click", e => { if (e.target === mrModal) closeMistakeReasonModal(false); });
+      mrModal.querySelectorAll("[data-mr-chip]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          window.DuoSound.click();
+          if (!mrInp) return;
+          const tag = btn.dataset.mrChip || "";
+          const cur = mrInp.value.trim();
+          mrInp.value = cur ? (cur.includes(tag) ? cur : `${cur}；${tag}`) : tag;
+          mrInp.focus();
+        });
+      });
+      if (mrInp) {
+        mrInp.addEventListener("keydown", e => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            window.DuoSound.click();
+            closeMistakeReasonModal(true);
+          }
+        });
+      }
+    }
+
     // 初始化 AI 记忆库与大肥鱼 BYOK 伴学 UI 控制器
     if (MEM_UI) {
       MEM_UI.init({
@@ -39298,7 +39402,7 @@ window.LinalgPetUI = (function () {
           </div>
           ${renderNoteBlockHtml(e.id)}
           <div class="mistake-drawer-tools">
-            <div class="bank-pills">${patBadges}</div>
+            <div class="bank-pills">${e.isExam && q.reason ? `<span class="pill red">🎯 错因：${escapeHtmlText(q.reason)}</span>` : ""}${patBadges}</div>
             <div class="exam-q-tools-right">
               <button type="button" class="copy-ai-btn" data-copy-lm="${escapeHtmlText(e.id)}">📋 复制问 AI</button>
             </div>

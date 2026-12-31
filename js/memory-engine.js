@@ -444,6 +444,7 @@ window.LearningMemory = (function () {
       seen.add(m.id);
       const th = threads[m.id];
       const uNote = notesMap[m.id] && String(notesMap[m.id].text || "").trim();
+      const customReason = m.reason && m.reason !== "主动标记错题" && m.reason !== "主动标记大题错题" ? String(m.reason).trim() : "";
       matched.push({
         qid: m.id,
         source: "exam",
@@ -453,6 +454,7 @@ window.LearningMemory = (function () {
         kpId: targetKp,
         kpName: typeLabel,
         addedAt: Number(m.addedAt || 0),
+        reason: customReason,
         noteText: uNote || "",
         hasThread: !!(th && ((th.messages && th.messages.length) || th.summary))
       });

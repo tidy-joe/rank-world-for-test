@@ -1300,6 +1300,32 @@
     </div>
   </div>
 
+  <!-- 标记错题 · 填写错因轻弹窗（线代与数分整卷考场共用） -->
+  <div class="modal-backdrop hidden" id="mistakeReasonModal" style="z-index:340;">
+    <div class="duo-modal" style="max-width:480px;width:min(94vw,480px);padding:20px 22px;">
+      <div class="modal-top-bar" style="margin-bottom:10px;">
+        <div>
+          <span class="preview-badge" style="background:#FEE2E2;color:#B91C1C;">📌 已标为错题</span>
+          <h2 id="mrModalTitle" style="font-size:17px;margin:4px 0 0;">顺手记下这道题的错因</h2>
+        </div>
+        <button class="close-x" id="mrCloseBtn" title="直接标记（不写错因）">✕</button>
+      </div>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">点选常见错因标签，或直接输入你自己的错因（下次遇到同类型题时会自动提醒你）：</div>
+      <div id="mrQuickChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+        <button type="button" class="btn-duo btn-outline btn-xs" data-mr-chip="概念/公式记混">🧠 概念/公式记混</button>
+        <button type="button" class="btn-duo btn-outline btn-xs" data-mr-chip="变形/思路卡壳">🔧 变形/思路卡壳</button>
+        <button type="button" class="btn-duo btn-outline btn-xs" data-mr-chip="漏条件/边界/符号">⚠️ 漏条件/边界/符号</button>
+        <button type="button" class="btn-duo btn-outline btn-xs" data-mr-chip="计算粗心">🔢 计算粗心</button>
+        <button type="button" class="btn-duo btn-outline btn-xs" data-mr-chip="步骤漏写/不规范">📋 步骤不规范</button>
+      </div>
+      <textarea id="mrReasonInput" class="note-modal-textarea" rows="3" placeholder="写下你的具体错因（选填，例如：换元忘了改上下限 / 重根特解漏乘 x）…"></textarea>
+      <div class="note-modal-footer" style="margin-top:12px;">
+        <button type="button" class="btn-duo btn-ghost btn-sm" id="mrSkipBtn">暂不填写，直接标记</button>
+        <button type="button" class="btn-duo btn-green btn-sm" id="mrSaveBtn">✅ 保存错因</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 题目笔记编辑弹窗（旧版保底保留） -->
   <div class="modal-backdrop hidden" id="noteModal">
     <div class="duo-modal note-modal-box">
