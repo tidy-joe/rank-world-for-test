@@ -2130,7 +2130,215 @@ body {
 }
 
 .exam-card.is-cleared {
-  border-color: var(--gold);
+  border-color: #22c55e;
+  background: linear-gradient(180deg, #ecfdf5 0%, #f7fef9 52%, #ffffff 100%);
+  box-shadow: inset 4px 0 0 #16a34a, 0 4px 14px rgba(34, 197, 94, 0.14);
+}
+
+.exam-card.is-cleared:hover {
+  border-color: #16a34a;
+  box-shadow: inset 4px 0 0 #15803d, 0 7px 18px rgba(34, 197, 94, 0.22);
+}
+
+.exam-card.is-in-progress {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #fffdf5 52%, #ffffff 100%);
+  box-shadow: inset 4px 0 0 #f59e0b, 0 3px 12px rgba(245, 158, 11, 0.12);
+}
+
+.exam-card.is-in-progress:hover {
+  border-color: #d97706;
+  box-shadow: inset 4px 0 0 #d97706, 0 6px 16px rgba(245, 158, 11, 0.18);
+}
+
+.exam-overall-progress {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid #dbe6ff;
+}
+
+.exam-overall-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 7px;
+}
+
+.exam-overall-progress-head strong {
+  color: #15803d;
+  font-weight: 900;
+}
+
+.exam-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #e9eef6;
+  overflow: hidden;
+}
+
+.exam-progress-track-lg {
+  height: 10px;
+}
+
+.exam-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4d6bfe, #60a5fa);
+  transition: width 0.25s ease;
+}
+
+.exam-progress-fill.is-done {
+  background: linear-gradient(90deg, #16a34a, #22c55e, #4ade80);
+}
+
+.exam-progress-fill.is-prog {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+.exam-card-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e6edf6;
+}
+
+.exam-card.is-cleared .exam-card-progress {
+  background: rgba(220, 252, 231, 0.55);
+  border-color: #bbf7d0;
+}
+
+.exam-card.is-in-progress .exam-card-progress {
+  background: rgba(254, 243, 199, 0.5);
+  border-color: #fde68a;
+}
+
+.exam-card-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.exam-card.is-cleared .exam-card-progress-row {
+  color: #15803d;
+}
+
+.exam-card.is-in-progress .exam-card-progress-row {
+  color: #b45309;
+}
+
+.exam-status-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.exam-status-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.exam-status-pill {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border);
+  background: #fff;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.exam-status-pill:hover {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.exam-status-pill.active {
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #fff;
+}
+
+.exam-status-pill.is-done.active {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #fff;
+}
+
+.exam-status-pill.is-prog.active {
+  background: #d97706;
+  border-color: #b45309;
+  color: #fff;
+}
+
+.exam-done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 900;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1.5px solid #86efac;
+}
+
+.exam-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.exam-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.exam-card-brief {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.exam-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.exam-card-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
 }
 
 .exam-card-top {

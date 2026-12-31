@@ -2142,7 +2142,215 @@ body {
 }
 
 .exam-card.is-cleared {
-  border-color: var(--gold);
+  border-color: #22c55e;
+  background: linear-gradient(180deg, #ecfdf5 0%, #f7fef9 52%, #ffffff 100%);
+  box-shadow: inset 4px 0 0 #16a34a, 0 4px 14px rgba(34, 197, 94, 0.14);
+}
+
+.exam-card.is-cleared:hover {
+  border-color: #16a34a;
+  box-shadow: inset 4px 0 0 #15803d, 0 7px 18px rgba(34, 197, 94, 0.22);
+}
+
+.exam-card.is-in-progress {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #fffdf5 52%, #ffffff 100%);
+  box-shadow: inset 4px 0 0 #f59e0b, 0 3px 12px rgba(245, 158, 11, 0.12);
+}
+
+.exam-card.is-in-progress:hover {
+  border-color: #d97706;
+  box-shadow: inset 4px 0 0 #d97706, 0 6px 16px rgba(245, 158, 11, 0.18);
+}
+
+.exam-overall-progress {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid #dbe6ff;
+}
+
+.exam-overall-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 7px;
+}
+
+.exam-overall-progress-head strong {
+  color: #15803d;
+  font-weight: 900;
+}
+
+.exam-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #e9eef6;
+  overflow: hidden;
+}
+
+.exam-progress-track-lg {
+  height: 10px;
+}
+
+.exam-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4d6bfe, #60a5fa);
+  transition: width 0.25s ease;
+}
+
+.exam-progress-fill.is-done {
+  background: linear-gradient(90deg, #16a34a, #22c55e, #4ade80);
+}
+
+.exam-progress-fill.is-prog {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+.exam-card-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e6edf6;
+}
+
+.exam-card.is-cleared .exam-card-progress {
+  background: rgba(220, 252, 231, 0.55);
+  border-color: #bbf7d0;
+}
+
+.exam-card.is-in-progress .exam-card-progress {
+  background: rgba(254, 243, 199, 0.5);
+  border-color: #fde68a;
+}
+
+.exam-card-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.exam-card.is-cleared .exam-card-progress-row {
+  color: #15803d;
+}
+
+.exam-card.is-in-progress .exam-card-progress-row {
+  color: #b45309;
+}
+
+.exam-status-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.exam-status-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.exam-status-pill {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border);
+  background: #fff;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.exam-status-pill:hover {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.exam-status-pill.active {
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #fff;
+}
+
+.exam-status-pill.is-done.active {
+  background: #16a34a;
+  border-color: #15803d;
+  color: #fff;
+}
+
+.exam-status-pill.is-prog.active {
+  background: #d97706;
+  border-color: #b45309;
+  color: #fff;
+}
+
+.exam-done-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 900;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1.5px solid #86efac;
+}
+
+.exam-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.exam-card-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.exam-card-brief {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.exam-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.exam-card-foot {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
 }
 
 .exam-card-top {
@@ -8397,6 +8605,15 @@ body.theme-calm .card-detail-toggle:hover {
             <span class="roadmap-pill" style="background:#EEF3FF;color:#3652D9;">《大邮数学集 1.5.0》官方真题全收录</span>
             <h1>📝 大邮数学集 · 整卷试炼场</h1>
             <p class="ladder-sub">26 套北邮真实考卷（21 套线代期末 + 3 套高等代数 + 2 套矩阵论），支持 120 分钟计时模考、客观题自动判分、主观题对照自评与 S/A/B/C 评级奖励！</p>
+            <div class="exam-overall-progress" id="linalgExamOverallProgress">
+              <div class="exam-overall-progress-head">
+                <span id="linalgExamProgressSummary">整卷进度：已完成 0 / 26 套（0%）· 进行中 0 套</span>
+                <strong id="linalgExamQuestionProgress">累计作答 0 / 0 题</strong>
+              </div>
+              <div class="exam-progress-track exam-progress-track-lg">
+                <div class="exam-progress-fill is-done" id="linalgExamProgressFill" style="width: 0%"></div>
+              </div>
+            </div>
           </div>
           <div class="exam-hero-stats">
             <div class="exam-stat-mini">
@@ -8439,6 +8656,14 @@ body.theme-calm .card-detail-toggle:hover {
           <button class="exam-tab" data-exam-cat="高代上期中">未来学院·高代上期中 (1)</button>
           <button class="exam-tab" data-exam-cat="高代下期末">未来学院·高代下期末 (2)</button>
           <button class="exam-tab" data-exam-cat="矩阵论期末">研究生院·矩阵论期末 (2)</button>
+        </div>
+
+        <div class="exam-status-bar" id="examStatusTabs">
+          <span class="exam-status-label">做题进度：</span>
+          <button class="exam-status-pill active" data-exam-status="all">全部 (26)</button>
+          <button class="exam-status-pill is-done" data-exam-status="completed">✅ 已完成 (0)</button>
+          <button class="exam-status-pill is-prog" data-exam-status="in_progress">⏳ 进行中 (0)</button>
+          <button class="exam-status-pill" data-exam-status="todo">📝 未开始 (26)</button>
         </div>
 
         <div class="exams-grid" id="examsGrid"></div>
@@ -8904,6 +9129,15 @@ body.theme-calm .card-detail-toggle:hover {
             <span class="roadmap-pill ma-roadmap-pill">《大邮数学集 1.5.0》官方真题全收录</span>
             <h1>📝 大邮数学集 · 数分整卷试炼场</h1>
             <p class="ladder-sub">97 套北邮历年真卷（分析上期中 19 + 分析上期末 21 + 分析下期中 20 + 分析下期末 37），支持限时模考、逐题过关/全局滚动双模式、客观题自动判分、主观题对答案自评与大肥鱼 AI 原题对照答疑！</p>
+            <div class="exam-overall-progress" id="maExamOverallProgress">
+              <div class="exam-overall-progress-head">
+                <span id="maExamProgressSummary">整卷进度：已完成 0 / 97 套（0%）· 进行中 0 套</span>
+                <strong id="maExamQuestionProgress">累计作答 0 / 0 题</strong>
+              </div>
+              <div class="exam-progress-track exam-progress-track-lg">
+                <div class="exam-progress-fill is-done" id="maExamProgressFill" style="width: 0%"></div>
+              </div>
+            </div>
           </div>
           <div class="exam-hero-stats">
             <div class="exam-stat-mini">
@@ -8929,6 +9163,14 @@ body.theme-calm .card-detail-toggle:hover {
             <button class="exam-tab" data-ma-exam-cat="分析下期末">分析下期末 (37)</button>
           </div>
           <input type="search" id="maExamSearchInput" class="codex-search-input" style="max-width:260px;" placeholder="🔍 搜索年份/课程（如 2025 / 工科 / 高数 A）..." />
+        </div>
+
+        <div class="exam-status-bar" id="maExamStatusTabs">
+          <span class="exam-status-label">做题进度：</span>
+          <button class="exam-status-pill active" data-ma-exam-status="all">全部 (97)</button>
+          <button class="exam-status-pill is-done" data-ma-exam-status="completed">✅ 已完成 (0)</button>
+          <button class="exam-status-pill is-prog" data-ma-exam-status="in_progress">⏳ 进行中 (0)</button>
+          <button class="exam-status-pill" data-ma-exam-status="todo">📝 未开始 (97)</button>
         </div>
 
         <div class="exams-grid" id="maExamsGrid"></div>
@@ -32590,6 +32832,7 @@ window.LinalgPetUI = (function () {
 
   // ==================== 大邮数学集 · 整卷试炼场（含院系分类、考前简评、双模式、错题收录、AI 复制） ====================
   let activeExamCat = "all";
+  let activeExamStatus = "all";
   let activeMistakeCat = "all";
   let mistakeFilterPaper = "all";
   let mistakeFilterKp = "all";
@@ -32817,6 +33060,40 @@ window.LinalgPetUI = (function () {
     };
   }
 
+  function getExamStatus(ex, examRecords, examProgress) {
+    const total = ((ex && ex.items) || []).length;
+    const rec = examRecords && examRecords[ex.id];
+    const snap = examProgress && examProgress[ex.id];
+    const snapInfo = snap ? examProgressSummary(snap, ex) : null;
+    const isArchived = !!rec;
+    const isSubmitted = !!(snapInfo && snapInfo.submitted);
+    const isCompleted = isArchived || isSubmitted;
+    const hasActiveRetry = isArchived && !!(snapInfo && !snapInfo.submitted && (snapInfo.answered > 0 || snapInfo.index > 0));
+    const isInProgress = !isCompleted && !!(snapInfo && !snapInfo.submitted && (snapInfo.answered > 0 || snapInfo.index > 0 || snapInfo.updatedAt > 0));
+    const answered = isCompleted
+      ? total
+      : (snapInfo ? Math.min(total, snapInfo.answered) : 0);
+    const pct = total > 0 ? Math.min(100, Math.round((answered / total) * 100)) : 0;
+    const status = isCompleted ? "completed" : (isInProgress ? "in_progress" : "todo");
+    const score = rec ? rec.bestScore : (isSubmitted ? snapInfo.score : null);
+    const grade = rec ? rec.grade : (isSubmitted ? snapInfo.grade : null);
+    return {
+      total,
+      answered,
+      pct,
+      status,
+      isCompleted,
+      isArchived,
+      isSubmitted,
+      isInProgress,
+      hasActiveRetry,
+      score,
+      grade,
+      rec,
+      snapInfo
+    };
+  }
+
   function renderExamResumeBanner() {
     const slot = document.getElementById("examResumeSlot");
     if (!slot) return;
@@ -32876,68 +33153,138 @@ window.LinalgPetUI = (function () {
     const grid = document.getElementById("examsGrid");
     if (!grid) return;
 
-    const clearedIds = Object.keys(state.examRecords || {});
-    document.getElementById("examsClearedText").textContent = `${clearedIds.length} / ${BUPT_EXAMS.length} 套`;
-    if (clearedIds.length > 0) {
+    const allStatuses = BUPT_EXAMS.map(ex => ({
+      ex,
+      st: getExamStatus(ex, state.examRecords, state.examProgress)
+    }));
+    const completedAll = allStatuses.filter(x => x.st.isCompleted);
+    const inProgressAll = allStatuses.filter(x => x.st.isInProgress);
+    const totalQuestionsAll = allStatuses.reduce((s, x) => s + x.st.total, 0);
+    const answeredQuestionsAll = allStatuses.reduce((s, x) => s + x.st.answered, 0);
+    const overallPct = BUPT_EXAMS.length > 0 ? Math.round((completedAll.length / BUPT_EXAMS.length) * 100) : 0;
+
+    document.getElementById("examsClearedText").textContent = `${completedAll.length} / ${BUPT_EXAMS.length} 套`;
+    const scoredList = completedAll.filter(x => x.st.score !== null);
+    if (scoredList.length > 0) {
       const avg = Math.round(
-        clearedIds.reduce((sum, id) => sum + (state.examRecords[id].bestScore || 0), 0) / clearedIds.length
+        scoredList.reduce((sum, x) => sum + (x.st.score || 0), 0) / scoredList.length
       );
       document.getElementById("examsAvgScoreText").textContent = `${avg} 分`;
     } else {
       document.getElementById("examsAvgScoreText").textContent = "-- 分";
     }
 
+    const progSumEl = document.getElementById("linalgExamProgressSummary");
+    if (progSumEl) {
+      progSumEl.textContent = `整卷进度：已完成 ${completedAll.length} / ${BUPT_EXAMS.length} 套（${overallPct}%）· 进行中 ${inProgressAll.length} 套`;
+    }
+    const progQEl = document.getElementById("linalgExamQuestionProgress");
+    if (progQEl) {
+      const qPct = totalQuestionsAll > 0 ? Math.round((answeredQuestionsAll / totalQuestionsAll) * 100) : 0;
+      progQEl.textContent = `累计作答 ${answeredQuestionsAll} / ${totalQuestionsAll} 题（${qPct}%）`;
+    }
+    const progFillEl = document.getElementById("linalgExamProgressFill");
+    if (progFillEl) {
+      progFillEl.style.width = `${overallPct}%`;
+    }
+
     renderExamResumeBanner();
 
-    const filtered = BUPT_EXAMS.filter(ex => {
+    const catFiltered = allStatuses.filter(({ ex }) => {
       if (activeExamCat === "all") return true;
       if (activeExamCat === "interactive") return !!ex.interactive;
       return ex.category === activeExamCat;
     });
 
+    const catCompleted = catFiltered.filter(x => x.st.isCompleted).length;
+    const catInProg = catFiltered.filter(x => x.st.isInProgress).length;
+    const catTodo = catFiltered.length - catCompleted - catInProg;
+    document.querySelectorAll("#examStatusTabs .exam-status-pill").forEach(btn => {
+      const s = btn.dataset.examStatus;
+      if (s === "all") btn.textContent = `全部 (${catFiltered.length})`;
+      else if (s === "completed") btn.textContent = `✅ 已完成 (${catCompleted})`;
+      else if (s === "in_progress") btn.textContent = `⏳ 进行中 (${catInProg})`;
+      else if (s === "todo") btn.textContent = `📝 未开始 (${catTodo})`;
+      btn.classList.toggle("active", s === activeExamStatus);
+    });
+
+    const filtered = catFiltered.filter(({ st }) => {
+      if (activeExamStatus === "all") return true;
+      return st.status === activeExamStatus;
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="empty-state"><div class="empty-emoji">📋</div><h3>当前筛选下还没有试卷</h3><p>切换上方的分类或做题进度标签即可查看全部真卷～</p></div>`;
+      return;
+    }
+
     grid.innerHTML = filtered
-      .map(ex => {
-        const rec = state.examRecords && state.examRecords[ex.id];
-        const snap = state.examProgress && state.examProgress[ex.id];
-        const snapInfo = snap ? examProgressSummary(snap, ex) : null;
+      .map(({ ex, st }) => {
         const sum = ex.summary || { difficulty: 3, brief: "", highlights: [], kpDist: [] };
         const stars = "★".repeat(sum.difficulty) + "☆".repeat(5 - sum.difficulty);
         const cardCls = [
           "exam-card",
           ex.interactive ? "is-interactive" : "",
-          rec ? "is-cleared" : ""
-        ].join(" ");
+          st.isCompleted ? "is-cleared" : "",
+          st.isInProgress ? "is-in-progress" : ""
+        ].filter(Boolean).join(" ");
+
+        const rightBadge = st.isCompleted
+          ? `<span class="exam-done-pill">✅ 已完成</span>${
+              st.score !== null
+                ? `<span class="exam-grade-badge">${st.grade} 级 · ${st.score}分</span>`
+                : ""
+            }`
+          : st.isInProgress
+            ? `<span class="pill amber">⏳ 进行中 · ${st.answered}/${st.total} 题</span>`
+            : `<span class="pill">未开始</span>`;
+
+        const progressLabel = st.isCompleted
+          ? st.hasActiveRetry
+            ? `已完成（二刷中：第 ${st.snapInfo.index + 1} / ${st.total} 题）`
+            : st.isArchived
+              ? `已完成 · 共 ${st.total} 题`
+              : `已交卷待归档 · 共 ${st.total} 题`
+          : st.isInProgress
+            ? `已作答 ${st.answered} / ${st.total} 题（停在第 ${st.snapInfo.index + 1} 题）`
+            : `尚未开始 · 共 ${st.total} 题`;
+
+        const btnCls = st.isCompleted
+          ? "btn-green"
+          : (st.isInProgress || ex.interactive ? "btn-blue" : "btn-outline");
+        const btnText = st.isCompleted
+          ? (st.hasActiveRetry ? "继续二刷 / 查看成绩 ▶" : "✓ 已完成 · 回看或再战 ▶")
+          : (st.isInProgress ? "继续上次进度 ▶" : "查看简评并开考 ▶");
+
         return `
           <div class="${cardCls}">
             <div class="exam-card-top">
               <div class="bank-pills">
                 <span class="pill blue">${ex.school || "全校公共课"} · ${ex.category}</span>
                 ${ex.interactive ? `<span class="pill green">⚡ 自动判分</span>` : `<span class="pill">原卷逐题</span>`}
-                ${
-                  snapInfo
-                    ? `<span class="pill amber">${
-                        snapInfo.submitted
-                          ? snapInfo.archived
-                            ? "📖 可回看上次作答"
-                            : "⏸ 已交卷 · 待归档"
-                          : `⏸ 进度：第 ${snapInfo.index + 1} / ${snapInfo.total} 题`
-                      }</span>`
-                    : ""
-                }
               </div>
-              ${rec ? `<span class="exam-grade-badge">${rec.grade} 级 · ${rec.bestScore}分</span>` : ""}
+              <div class="bank-pills">${rightBadge}</div>
             </div>
             <div class="exam-card-title">#${ex.num} ${ex.title}</div>
             <div class="exam-card-summary">${sum.brief}</div>
             <div class="exam-card-kps">
               ${(sum.kpDist || []).slice(0, 3).map(k => `<span class="pill">${k.name} ${k.pct}%</span>`).join("")}
             </div>
+            <div class="exam-card-progress">
+              <div class="exam-card-progress-row">
+                <span>${progressLabel}</span>
+                <span>${st.pct}%</span>
+              </div>
+              <div class="exam-progress-track">
+                <div class="exam-progress-fill ${st.isCompleted ? "is-done" : (st.isInProgress ? "is-prog" : "")}" style="width:${st.pct}%"></div>
+              </div>
+            </div>
             <div class="exam-card-meta">
-              <span>难度 ${stars} · 共 ${(ex.items || []).length} 题</span>
+              <span>难度 ${stars} · 共 ${st.total} 题</span>
               ${ex.page ? `<span>原书 P.${ex.page}</span>` : ""}
             </div>
-            <button class="btn-duo ${ex.interactive ? "btn-blue" : "btn-outline"} btn-sm btn-block" data-open-brief="${ex.id}">
-              ${rec ? "查看简评并再战 ▶" : "查看简评并开考 ▶"}
+            <button class="btn-duo ${btnCls} btn-sm btn-block" data-open-brief="${ex.id}">
+              ${btnText}
             </button>
           </div>
         `;
@@ -33746,6 +34093,7 @@ window.LinalgPetUI = (function () {
     document.getElementById("examSubmitBtn").textContent = "已交卷 ✓";
     examSession.touched = true;
     persistExamProgress(true);
+    if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
     renderExamJumpBar();
     renderExamSheet();
     document.getElementById("examArenaBody").scrollTo({ top: 0, behavior: "smooth" });
@@ -37810,13 +38158,23 @@ window.LinalgPetUI = (function () {
       });
     });
 
+    document.querySelectorAll("#examStatusTabs .exam-status-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        window.DuoSound.click();
+        activeExamStatus = btn.dataset.examStatus || "all";
+        renderExamsHall();
+      });
+    });
+
     document.getElementById("examExitBtn").addEventListener("click", () => {
       // 离开考场前立即落盘，下次回来可一键恢复
       persistExamProgress(true);
       stopExamTimer();
       document.getElementById("examOverlay").classList.add("hidden");
+      const host = activeExamHost;
       examSession = null;
-      renderAll();
+      if (host && host.onChanged) host.onChanged();
+      else renderAll();
     });
 
     document.getElementById("examTimerToggleBtn").addEventListener("click", () => {
@@ -37940,6 +38298,7 @@ window.LinalgPetUI = (function () {
   window.LinalgApp = {
     renderMascot,
     examProgressSummary,
+    getExamStatus,
     openSubjectExamBrief(examId, hostCfg) {
       openExamBrief(examId, false, hostCfg);
     },
@@ -40288,6 +40647,7 @@ window.LinalgPetUI = (function () {
 
   // ==================== 大邮数学集 · 97 套数学分析整卷试炼 ====================
   let activeMaExamCat = "all";
+  let activeMaExamStatus = "all";
   let maExamSearchQuery = "";
 
   const MA_EXAM_HOST = {
@@ -40360,19 +40720,63 @@ window.LinalgPetUI = (function () {
     const navBadge = document.getElementById("maNavExamsCount");
     if (navBadge) navBadge.textContent = String(MA_EXAMS.length);
 
-    const clearedIds = Object.keys(state.examRecords || {});
+    const getSt = (ex) => {
+      if (window.LinalgApp && window.LinalgApp.getExamStatus) {
+        return window.LinalgApp.getExamStatus(ex, state.examRecords, state.examProgress);
+      }
+      const total = (ex.items || []).length;
+      const rec = state.examRecords && state.examRecords[ex.id];
+      return {
+        total,
+        answered: rec ? total : 0,
+        pct: rec ? 100 : 0,
+        status: rec ? "completed" : "todo",
+        isCompleted: !!rec,
+        isArchived: !!rec,
+        isSubmitted: false,
+        isInProgress: false,
+        hasActiveRetry: false,
+        score: rec ? rec.bestScore : null,
+        grade: rec ? rec.grade : null,
+        rec,
+        snapInfo: null
+      };
+    };
+
+    const allStatuses = MA_EXAMS.map(ex => ({ ex, st: getSt(ex) }));
+    const completedAll = allStatuses.filter(x => x.st.isCompleted);
+    const inProgressAll = allStatuses.filter(x => x.st.isInProgress);
+    const totalQuestionsAll = allStatuses.reduce((s, x) => s + x.st.total, 0);
+    const answeredQuestionsAll = allStatuses.reduce((s, x) => s + x.st.answered, 0);
+    const overallPct = MA_EXAMS.length > 0 ? Math.round((completedAll.length / MA_EXAMS.length) * 100) : 0;
+
     const clearedEl = document.getElementById("maExamsClearedText");
-    if (clearedEl) clearedEl.textContent = `${clearedIds.length} / ${MA_EXAMS.length} 套`;
+    if (clearedEl) clearedEl.textContent = `${completedAll.length} / ${MA_EXAMS.length} 套`;
     const avgEl = document.getElementById("maExamsAvgScoreText");
     if (avgEl) {
-      if (clearedIds.length > 0) {
+      const scoredList = completedAll.filter(x => x.st.score !== null);
+      if (scoredList.length > 0) {
         const avg = Math.round(
-          clearedIds.reduce((sum, id) => sum + (state.examRecords[id].bestScore || 0), 0) / clearedIds.length
+          scoredList.reduce((sum, x) => sum + (x.st.score || 0), 0) / scoredList.length
         );
         avgEl.textContent = `${avg} 分`;
       } else {
         avgEl.textContent = "-- 分";
       }
+    }
+
+    const progSumEl = document.getElementById("maExamProgressSummary");
+    if (progSumEl) {
+      progSumEl.textContent = `整卷进度：已完成 ${completedAll.length} / ${MA_EXAMS.length} 套（${overallPct}%）· 进行中 ${inProgressAll.length} 套`;
+    }
+    const progQEl = document.getElementById("maExamQuestionProgress");
+    if (progQEl) {
+      const qPct = totalQuestionsAll > 0 ? Math.round((answeredQuestionsAll / totalQuestionsAll) * 100) : 0;
+      progQEl.textContent = `累计作答 ${answeredQuestionsAll} / ${totalQuestionsAll} 题（${qPct}%）`;
+    }
+    const progFillEl = document.getElementById("maExamProgressFill");
+    if (progFillEl) {
+      progFillEl.style.width = `${overallPct}%`;
     }
 
     const intTab = document.getElementById("maExamTabInteractive");
@@ -40384,7 +40788,7 @@ window.LinalgPetUI = (function () {
     renderMaExamResumeBanner();
 
     const kw = (maExamSearchQuery || "").trim().toLowerCase();
-    const filtered = MA_EXAMS.filter(ex => {
+    const catFiltered = allStatuses.filter(({ ex }) => {
       if (activeMaExamCat === "interactive" && !ex.interactive) return false;
       if (activeMaExamCat !== "all" && activeMaExamCat !== "interactive" && ex.category !== activeMaExamCat) return false;
       if (kw) {
@@ -40394,32 +40798,69 @@ window.LinalgPetUI = (function () {
       return true;
     });
 
+    const catCompleted = catFiltered.filter(x => x.st.isCompleted).length;
+    const catInProg = catFiltered.filter(x => x.st.isInProgress).length;
+    const catTodo = catFiltered.length - catCompleted - catInProg;
+    document.querySelectorAll("#maExamStatusTabs .exam-status-pill").forEach(btn => {
+      const s = btn.dataset.maExamStatus;
+      if (s === "all") btn.textContent = `全部 (${catFiltered.length})`;
+      else if (s === "completed") btn.textContent = `✅ 已完成 (${catCompleted})`;
+      else if (s === "in_progress") btn.textContent = `⏳ 进行中 (${catInProg})`;
+      else if (s === "todo") btn.textContent = `📝 未开始 (${catTodo})`;
+      btn.classList.toggle("active", s === activeMaExamStatus);
+    });
+
+    const filtered = catFiltered.filter(({ st }) => {
+      if (activeMaExamStatus === "all") return true;
+      return st.status === activeMaExamStatus;
+    });
+
     if (!filtered.length) {
-      grid.innerHTML = `<div class="empty-state"><div class="empty-emoji">🔍</div><h3>没有找到匹配的真卷</h3><p>换个关键词或切换分类试试吧～</p></div>`;
+      grid.innerHTML = `<div class="empty-state"><div class="empty-emoji">🔍</div><h3>没有找到匹配的真卷</h3><p>换个关键词、分类或做题进度标签试试吧～</p></div>`;
       return;
     }
 
-    grid.innerHTML = filtered.map(ex => {
-      const rec = state.examRecords && state.examRecords[ex.id];
-      const snap = state.examProgress && state.examProgress[ex.id];
-      const snapInfo = snap && window.LinalgApp && window.LinalgApp.examProgressSummary
-        ? window.LinalgApp.examProgressSummary(snap, ex)
-        : null;
+    grid.innerHTML = filtered.map(({ ex, st }) => {
       const sum = ex.summary || { difficulty: 3, brief: "", highlights: [] };
       const stars = "★".repeat(sum.difficulty || 3) + "☆".repeat(5 - (sum.difficulty || 3));
-      const statusBadge = rec
-        ? `<span class="exam-grade-badge grade-${rec.grade}">${rec.grade} 级 · ${rec.bestScore}分</span>`
-        : snapInfo && !(snapInfo.submitted && snapInfo.rewardClaimed)
-          ? `<span class="pill amber">⏸ 进行中 ${snapInfo.index + 1}/${snapInfo.total}</span>`
-          : `<span class="pill">未挑战</span>`;
+      const cardCls = [
+        "exam-card",
+        st.isCompleted ? "is-cleared" : "",
+        st.isInProgress ? "is-in-progress" : ""
+      ].filter(Boolean).join(" ");
+
+      const statusBadge = st.isCompleted
+        ? `<div class="exam-card-badges"><span class="exam-done-pill">✅ 已完成</span>${
+            st.score !== null
+              ? `<span class="exam-grade-badge grade-${st.grade}">${st.grade} 级 · ${st.score}分</span>`
+              : ""
+          }</div>`
+        : st.isInProgress
+          ? `<span class="pill amber">⏳ 进行中 · ${st.answered}/${st.total} 题</span>`
+          : `<span class="pill">未开始</span>`;
+
+      const progressLabel = st.isCompleted
+        ? st.hasActiveRetry
+          ? `已完成（二刷中：第 ${st.snapInfo.index + 1} / ${st.total} 题）`
+          : st.isArchived
+            ? `已完成 · 共 ${st.total} 题`
+            : `已交卷待归档 · 共 ${st.total} 题`
+        : st.isInProgress
+          ? `已作答 ${st.answered} / ${st.total} 题（停在第 ${st.snapInfo.index + 1} 题）`
+          : `尚未开始 · 共 ${st.total} 题`;
+
+      const btnCls = st.isCompleted ? "btn-green" : "btn-blue";
+      const btnText = st.isCompleted
+        ? (st.hasActiveRetry ? "继续二刷" : "✓ 已完成 · 再刷")
+        : (st.isInProgress ? "继续作答" : "进入考场");
 
       return `
-        <article class="exam-card${rec ? " is-cleared" : ""}" data-ma-exam-id="${ex.id}">
+        <article class="${cardCls}" data-ma-exam-id="${ex.id}">
           <div class="exam-card-head">
             <div class="exam-card-badges">
               <span class="pill blue">#${ex.num}</span>
               <span class="pill">${ex.category}</span>
-              ${ex.interactive ? '<span class="pill green">⚡ 客观题自动判分</span>' : ""}
+              ${ex.interactive ? '<span class="pill green">⚡ 自动判分</span>' : ""}
             </div>
             ${statusBadge}
           </div>
@@ -40428,9 +40869,18 @@ window.LinalgPetUI = (function () {
           <div class="exam-card-tags">
             ${(sum.highlights || []).map(h => `<span class="pill">${h}</span>`).join("")}
           </div>
+          <div class="exam-card-progress">
+            <div class="exam-card-progress-row">
+              <span>${progressLabel}</span>
+              <span>${st.pct}%</span>
+            </div>
+            <div class="exam-progress-track">
+              <div class="exam-progress-fill ${st.isCompleted ? "is-done" : (st.isInProgress ? "is-prog" : "")}" style="width:${st.pct}%"></div>
+            </div>
+          </div>
           <div class="exam-card-foot">
-            <span class="exam-card-meta">难度 ${stars} · 共 ${(ex.items || []).length} 题 · ${ex.durationMin} 分钟</span>
-            <button type="button" class="btn-duo btn-blue btn-sm" data-ma-open-exam="${ex.id}">${rec ? "再刷一遍" : (snapInfo ? "继续作答" : "进入考场")}</button>
+            <span class="exam-card-meta">难度 ${stars} · 共 ${st.total} 题 · ${ex.durationMin} 分钟</span>
+            <button type="button" class="btn-duo ${btnCls} btn-sm" data-ma-open-exam="${ex.id}">${btnText}</button>
           </div>
         </article>
       `;
@@ -40619,6 +41069,13 @@ window.LinalgPetUI = (function () {
         if (window.DuoSound) window.DuoSound.click();
         activeMaExamCat = btn.dataset.maExamCat || "all";
         document.querySelectorAll("#maExamFilterTabs .exam-tab").forEach(b => b.classList.toggle("active", b === btn));
+        renderMaExamsHall();
+      });
+    });
+    document.querySelectorAll("#maExamStatusTabs .exam-status-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (window.DuoSound) window.DuoSound.click();
+        activeMaExamStatus = btn.dataset.maExamStatus || "all";
         renderMaExamsHall();
       });
     });

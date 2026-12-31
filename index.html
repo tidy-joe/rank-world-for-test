@@ -186,6 +186,15 @@
             <span class="roadmap-pill" style="background:#EEF3FF;color:#3652D9;">《大邮数学集 1.5.0》官方真题全收录</span>
             <h1>📝 大邮数学集 · 整卷试炼场</h1>
             <p class="ladder-sub">26 套北邮真实考卷（21 套线代期末 + 3 套高等代数 + 2 套矩阵论），支持 120 分钟计时模考、客观题自动判分、主观题对照自评与 S/A/B/C 评级奖励！</p>
+            <div class="exam-overall-progress" id="linalgExamOverallProgress">
+              <div class="exam-overall-progress-head">
+                <span id="linalgExamProgressSummary">整卷进度：已完成 0 / 26 套（0%）· 进行中 0 套</span>
+                <strong id="linalgExamQuestionProgress">累计作答 0 / 0 题</strong>
+              </div>
+              <div class="exam-progress-track exam-progress-track-lg">
+                <div class="exam-progress-fill is-done" id="linalgExamProgressFill" style="width: 0%"></div>
+              </div>
+            </div>
           </div>
           <div class="exam-hero-stats">
             <div class="exam-stat-mini">
@@ -228,6 +237,14 @@
           <button class="exam-tab" data-exam-cat="高代上期中">未来学院·高代上期中 (1)</button>
           <button class="exam-tab" data-exam-cat="高代下期末">未来学院·高代下期末 (2)</button>
           <button class="exam-tab" data-exam-cat="矩阵论期末">研究生院·矩阵论期末 (2)</button>
+        </div>
+
+        <div class="exam-status-bar" id="examStatusTabs">
+          <span class="exam-status-label">做题进度：</span>
+          <button class="exam-status-pill active" data-exam-status="all">全部 (26)</button>
+          <button class="exam-status-pill is-done" data-exam-status="completed">✅ 已完成 (0)</button>
+          <button class="exam-status-pill is-prog" data-exam-status="in_progress">⏳ 进行中 (0)</button>
+          <button class="exam-status-pill" data-exam-status="todo">📝 未开始 (26)</button>
         </div>
 
         <div class="exams-grid" id="examsGrid"></div>
@@ -693,6 +710,15 @@
             <span class="roadmap-pill ma-roadmap-pill">《大邮数学集 1.5.0》官方真题全收录</span>
             <h1>📝 大邮数学集 · 数分整卷试炼场</h1>
             <p class="ladder-sub">97 套北邮历年真卷（分析上期中 19 + 分析上期末 21 + 分析下期中 20 + 分析下期末 37），支持限时模考、逐题过关/全局滚动双模式、客观题自动判分、主观题对答案自评与大肥鱼 AI 原题对照答疑！</p>
+            <div class="exam-overall-progress" id="maExamOverallProgress">
+              <div class="exam-overall-progress-head">
+                <span id="maExamProgressSummary">整卷进度：已完成 0 / 97 套（0%）· 进行中 0 套</span>
+                <strong id="maExamQuestionProgress">累计作答 0 / 0 题</strong>
+              </div>
+              <div class="exam-progress-track exam-progress-track-lg">
+                <div class="exam-progress-fill is-done" id="maExamProgressFill" style="width: 0%"></div>
+              </div>
+            </div>
           </div>
           <div class="exam-hero-stats">
             <div class="exam-stat-mini">
@@ -718,6 +744,14 @@
             <button class="exam-tab" data-ma-exam-cat="分析下期末">分析下期末 (37)</button>
           </div>
           <input type="search" id="maExamSearchInput" class="codex-search-input" style="max-width:260px;" placeholder="🔍 搜索年份/课程（如 2025 / 工科 / 高数 A）..." />
+        </div>
+
+        <div class="exam-status-bar" id="maExamStatusTabs">
+          <span class="exam-status-label">做题进度：</span>
+          <button class="exam-status-pill active" data-ma-exam-status="all">全部 (97)</button>
+          <button class="exam-status-pill is-done" data-ma-exam-status="completed">✅ 已完成 (0)</button>
+          <button class="exam-status-pill is-prog" data-ma-exam-status="in_progress">⏳ 进行中 (0)</button>
+          <button class="exam-status-pill" data-ma-exam-status="todo">📝 未开始 (97)</button>
         </div>
 
         <div class="exams-grid" id="maExamsGrid"></div>
