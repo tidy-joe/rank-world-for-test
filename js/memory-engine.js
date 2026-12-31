@@ -400,6 +400,7 @@ window.LearningMemory = (function () {
     const matched = [];
     const seen = new Set();
     const metaMap = (appState && appState.mistakeMeta) || {};
+    const notesMap = (appState && appState.questionNotes) || {};
     const threads = (store && store.threads) || {};
 
     // 1. 扫描天梯错题（appState.mistakes）
@@ -420,6 +421,7 @@ window.LearningMemory = (function () {
       seen.add(mid);
       const addedAt = Number((metaMap[mid] && metaMap[mid].addedAt) || 0);
       const th = threads[mid];
+      const uNote = notesMap[mid] && String(notesMap[mid].text || "").trim();
       matched.push({
         qid: mid,
         source: "ladder",
@@ -429,6 +431,7 @@ window.LearningMemory = (function () {
         kpId: targetKp,
         kpName: typeLabel,
         addedAt,
+        noteText: uNote || "",
         hasThread: !!(th && ((th.messages && th.messages.length) || th.summary))
       });
     });
@@ -440,6 +443,7 @@ window.LearningMemory = (function () {
       if (t.primaryKpId !== targetKp) return;
       seen.add(m.id);
       const th = threads[m.id];
+      const uNote = notesMap[m.id] && String(notesMap[m.id].text || "").trim();
       matched.push({
         qid: m.id,
         source: "exam",
@@ -449,6 +453,7 @@ window.LearningMemory = (function () {
         kpId: targetKp,
         kpName: typeLabel,
         addedAt: Number(m.addedAt || 0),
+        noteText: uNote || "",
         hasThread: !!(th && ((th.messages && th.messages.length) || th.summary))
       });
     });

@@ -493,13 +493,12 @@
   }
 
   function renderNoteBlockHtml(key) {
-    if (MEM_UI) return MEM_UI.renderInlineMemoryBlock(key, "ladder", "", "mathan");
     const note = getQuestionNote(key);
     return `
       <div class="mistake-note-box ${note ? "has-note" : ""}">
         <div class="mistake-note-head">
-          <span class="mistake-note-title">📝 我的笔记</span>
-          <span class="mistake-note-meta">${note ? `更新于 ${formatNoteTime(note.updatedAt)}` : "还没有笔记，记下易错点或关键步骤吧"}</span>
+          <span class="mistake-note-title">📝 我的错题笔记</span>
+          <span class="mistake-note-meta">${note ? `更新于 ${formatNoteTime(note.updatedAt)}` : "记下这道题的易错点、卡壳步骤或自己的标记"}</span>
           <button type="button" class="note-edit-btn ${note ? "has-note" : ""}" data-edit-ladder-note="${escapeHtmlText(key)}">${note ? "✏️ 编辑笔记" : "📝 写笔记"}</button>
         </div>
         ${note ? `<div class="mistake-note-text">${escapeHtmlText(note.text).replace(/\n/g, "<br/>")}</div>` : ""}
@@ -1465,6 +1464,7 @@
         <div class="mistake-card-foot">
           <button type="button" class="card-detail-toggle" data-ma-mistake-toggle="${escapeHtmlText(e.id)}">${isOpen ? "▴ 收起解析与记忆" : "📖 展开答案与记忆 ▾"}</button>
           <div class="mistake-foot-actions">
+            <button type="button" class="note-edit-btn ${getQuestionNote(e.id) ? "has-note" : ""}" data-edit-ladder-note="${escapeHtmlText(e.id)}">${getQuestionNote(e.id) ? "✏️ 笔记" : "📝 写笔记"}</button>
             <button type="button" class="note-edit-btn ${mems.length || hasThread ? "has-note" : ""}" data-open-tutor-ladder="${escapeHtmlText(e.id)}">${aiBtnLabel}</button>
             <button type="button" class="btn-duo btn-outline btn-xs" data-remove-mistake="${escapeHtmlText(e.id)}">✓ 已掌握</button>
           </div>
@@ -1667,6 +1667,22 @@
         const info = getQuestionById(noteKey);
         if (info) {
           openNoteModal(noteKey, buildLadderNoteMeta(info.question, info.levelId), {
+            onChanged: () => {
+              renderMistakes();
+              refreshNotesUI();
+            }
+          });
+          return;
+        }
+        const ctx = resolveQuestionContextById(noteKey);
+        if (ctx) {
+          openNoteModal(noteKey, {
+            source: "exam",
+            examId: ctx.examId || "",
+            title: ctx.title || "大邮整卷错题",
+            prompt: ctx.prompt || "",
+            tag: ctx.tag || "大邮整卷"
+          }, {
             onChanged: () => {
               renderMistakes();
               refreshNotesUI();

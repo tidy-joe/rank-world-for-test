@@ -1367,6 +1367,7 @@
           <button class="flag-mistake-btn ${flagged ? "flagged" : ""}" data-flag-item="${idx}">
             ${flagged ? "📌 已入错题本" : "📌 标为错题"}
           </button>
+          ${flagged ? `<button class="note-mini-btn ${((getExamState().questionNotes || {})[it.id] && String((getExamState().questionNotes || {})[it.id].text || "").trim()) ? "has-note" : ""}" data-exam-mistake-note="${idx}" title="为这道已标记错题写一条自己的易错点/心得笔记">${((getExamState().questionNotes || {})[it.id] && String((getExamState().questionNotes || {})[it.id].text || "").trim()) ? "📝 已记笔记" : "📝 错题笔记"}</button>` : ""}
         </div>
       </div>
     `;
@@ -1652,6 +1653,23 @@
       btn.addEventListener("click", () => {
         const it = examSession.items[Number(btn.dataset.flagItem)];
         if (it) toggleExamItemMistake(ex, it);
+      });
+    });
+
+    // 绑定已标记错题的手写笔记入口（支持线代与数分双学科独立存档）
+    sheet.querySelectorAll("[data-exam-mistake-note]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const it = examSession.items[Number(btn.dataset.examMistakeNote)];
+        if (!it) return;
+        window.DuoSound.click();
+        openNoteModal(it.id, buildExamNoteMeta(ex, it), {
+          targetState: getExamState(),
+          targetSave: saveExamState,
+          onChanged: () => {
+            if (examSession) renderExamSheet();
+            if (activeExamHost && activeExamHost.onChanged) activeExamHost.onChanged();
+          }
+        });
       });
     });
 
@@ -3473,14 +3491,13 @@
   }
 
   function renderNoteBlockHtml(key, kind, ref) {
-    if (MEM_UI) return MEM_UI.renderInlineMemoryBlock(key, kind, ref);
     const note = getQuestionNote(key);
     const attr = kind === "ladder" ? `data-edit-ladder-note="${escapeHtmlText(key)}"` : `data-edit-exam-note="${ref}"`;
     return `
       <div class="mistake-note-box ${note ? "has-note" : ""}">
         <div class="mistake-note-head">
-          <span class="mistake-note-title">📝 我的笔记</span>
-          <span class="mistake-note-meta">${note ? `更新于 ${formatNoteTime(note.updatedAt)}` : "还没有笔记，记下易错点或关键步骤吧"}</span>
+          <span class="mistake-note-title">📝 我的错题笔记</span>
+          <span class="mistake-note-meta">${note ? `更新于 ${formatNoteTime(note.updatedAt)}` : "记下这道题的易错点、卡壳步骤或自己的标记"}</span>
           <button type="button" class="note-edit-btn ${note ? "has-note" : ""}" ${attr}>${note ? "✏️ 编辑笔记" : "📝 写笔记"}</button>
         </div>
         ${note ? `<div class="mistake-note-text">${escapeHtmlText(note.text).replace(/\n/g, "<br/>")}</div>` : ""}
@@ -3491,9 +3508,10 @@
     const statusEl = document.getElementById("noteModalStatus");
     const delBtn = document.getElementById("noteModalDeleteBtn");
     if (!noteModalCtx || !statusEl) return;
-    const note = getQuestionNote(noteModalCtx.key);
-    if (note) {
-      statusEl.textContent = `✓ 已保存 · ${formatNoteTime(note.updatedAt)}（保存在本机浏览器，可在笔记墙统一查看）`;
+    const st = noteModalCtx.targetState || state;
+    const note = st && st.questionNotes && st.questionNotes[noteModalCtx.key];
+    if (note && String(note.text || "").trim()) {
+      statusEl.textContent = `✓ 已保存 · ${formatNoteTime(note.updatedAt)}（遇到同类型题时也会作为避坑标记提示）`;
       statusEl.classList.add("saved");
       if (delBtn) delBtn.disabled = false;
     } else {
@@ -3511,16 +3529,18 @@
       clearTimeout(noteModalTimer);
       noteModalTimer = null;
     }
-    const note = getQuestionNote(key);
+    const targetState = opts.targetState || state;
+    const targetSave = opts.targetSave || saveState;
+    const note = targetState && targetState.questionNotes && targetState.questionNotes[key];
     const merged = { ...(note || {}), ...(meta || {}) };
     if (!merged.source) merged.source = "ladder";
     delete merged.text;
     delete merged.updatedAt;
-    noteModalCtx = { key, meta: merged, onChanged: opts.onChanged || null };
+    noteModalCtx = { key, meta: merged, targetState, targetSave, onChanged: opts.onChanged || null };
     noteModalDirty = false;
-    document.getElementById("noteModalTitle").textContent = merged.title || "题目笔记";
+    document.getElementById("noteModalTitle").textContent = merged.title || "错题笔记";
     document.getElementById("noteModalPrompt").innerHTML = window.MathRender.format(merged.prompt || "");
-    ta.value = note ? note.text : "";
+    ta.value = note ? (note.text || "") : "";
     modal.classList.remove("hidden");
     syncNoteModalStatus();
     setTimeout(() => {
@@ -3536,17 +3556,36 @@
     }
     const ta = document.getElementById("noteModalTextarea");
     const trimmed = (ta ? ta.value : "").trim();
-    const before = getQuestionNote(noteModalCtx.key);
-    const beforeText = before ? before.text : "";
+    const st = noteModalCtx.targetState || state;
+    const doSave = noteModalCtx.targetSave || saveState;
+    st.questionNotes = st.questionNotes || {};
+    const before = st.questionNotes[noteModalCtx.key];
+    const beforeText = before ? (before.text || "") : "";
     noteModalDirty = false;
     if (trimmed === beforeText) {
       syncNoteModalStatus();
       return false;
     }
-    const result = saveQuestionNote(noteModalCtx.key, trimmed, noteModalCtx.meta);
+    let result = null;
+    if (!trimmed) {
+      if (before) {
+        delete st.questionNotes[noteModalCtx.key];
+        doSave();
+        result = "deleted";
+      }
+    } else {
+      st.questionNotes[noteModalCtx.key] = {
+        ...(before || {}),
+        ...(noteModalCtx.meta || {}),
+        text: trimmed,
+        updatedAt: Date.now()
+      };
+      doSave();
+      result = "saved";
+    }
     syncNoteModalStatus();
     if (notify) {
-      if (result === "saved") showToast("📝 笔记已保存！");
+      if (result === "saved") showToast("📝 错题笔记已保存！");
       else if (result === "deleted") showToast("🗑 已清空这道题的笔记");
     }
     if (noteModalCtx && noteModalCtx.onChanged) noteModalCtx.onChanged(result);
@@ -3960,6 +3999,7 @@
           <div class="mistake-card-foot">
             <button type="button" class="card-detail-toggle" data-mistake-toggle="${escapeHtmlText(e.id)}">${isOpen ? "▴ 收起解析与记忆" : "📖 展开答案与记忆 ▾"}</button>
             <div class="mistake-foot-actions">
+              <button type="button" class="note-edit-btn ${getQuestionNote(m.id) ? "has-note" : ""}" data-edit-exam-note="${e.examIdx}">${getQuestionNote(m.id) ? "✏️ 笔记" : "📝 写笔记"}</button>
               <button type="button" class="note-edit-btn ${mems.length || hasThread ? "has-note" : ""}" data-open-tutor-exam="${e.examIdx}">${aiBtnLabel}</button>
               <button type="button" class="btn-duo btn-outline btn-xs" data-remove-em="${escapeHtmlText(m.id)}">✓ 已掌握</button>
             </div>
@@ -4001,6 +4041,7 @@
         <div class="mistake-card-foot">
           <button type="button" class="card-detail-toggle" data-mistake-toggle="${escapeHtmlText(e.id)}">${isOpen ? "▴ 收起解析与记忆" : "📖 展开答案与记忆 ▾"}</button>
           <div class="mistake-foot-actions">
+            <button type="button" class="note-edit-btn ${getQuestionNote(e.id) ? "has-note" : ""}" data-edit-ladder-note="${escapeHtmlText(e.id)}">${getQuestionNote(e.id) ? "✏️ 笔记" : "📝 写笔记"}</button>
             <button type="button" class="note-edit-btn ${mems.length || hasThread ? "has-note" : ""}" data-open-tutor-ladder="${escapeHtmlText(e.id)}">${aiBtnLabel}</button>
             <button type="button" class="btn-duo btn-outline btn-xs" data-remove-mistake="${escapeHtmlText(e.id)}">✓ 已掌握</button>
           </div>
@@ -4251,6 +4292,41 @@
         MEM_UI.openTutorForQuestion(buildTutorContextForExamMistake(m), {
           viewKind: "review",
           spoilerFree: false,
+          onChanged: () => {
+            renderMistakes();
+            refreshNotesUI();
+          }
+        });
+      });
+    });
+
+    list.querySelectorAll("[data-edit-ladder-note]").forEach(b => {
+      b.addEventListener("click", () => {
+        const qid = b.dataset.editLadderNote;
+        const info = getQuestionById(qid);
+        if (!info) return;
+        window.DuoSound.click();
+        openNoteModal(qid, buildLadderNoteMeta(info.question, info.levelId), {
+          onChanged: () => {
+            renderMistakes();
+            refreshNotesUI();
+          }
+        });
+      });
+    });
+
+    list.querySelectorAll("[data-edit-exam-note]").forEach(b => {
+      b.addEventListener("click", () => {
+        const m = (state.examMistakes || [])[Number(b.dataset.editExamNote)];
+        if (!m) return;
+        window.DuoSound.click();
+        openNoteModal(m.id, {
+          source: "exam",
+          examId: m.examId || "",
+          title: `${m.examTitle || "大邮整卷"} · ${m.no || ""}`,
+          prompt: m.prompt || "",
+          tag: m.category || "大邮整卷"
+        }, {
           onChanged: () => {
             renderMistakes();
             refreshNotesUI();

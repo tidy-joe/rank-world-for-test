@@ -381,8 +381,10 @@ window.LinalgMemoryUI = (function () {
         <div class="mem-recall-item type-pitfall">
           <div class="mem-recall-item-top">
             <span class="mem-type-badge">${it.source === "exam" ? "📝 整卷" : "🗺️ 天梯"} · ${esc(it.title)}</span>
+            ${it.noteText ? '<span class="mem-reason-pill exact">📝 有我的笔记</span>' : ""}
             ${it.hasThread ? '<span class="mem-reason-pill exact">💬 有 AI 对话</span>' : ""}
           </div>
+          ${it.noteText ? `<div class="mem-recall-summary" style="color:#92400e;font-weight:700;margin-bottom:3px;">📝 我的标记：${esc(it.noteText)}</div>` : ""}
           <div class="mem-recall-summary">${esc(cleanPrompt)}${String(it.prompt || "").length > 110 ? "…" : ""}</div>
         </div>
       `;
@@ -605,6 +607,7 @@ window.LinalgMemoryUI = (function () {
       groups.set(key, cur);
     };
 
+    const notesMap = (state && state.questionNotes) || {};
     (state.mistakes || []).forEach(mid => {
       const hit = ladderIdx[mid];
       if (!hit) return;
@@ -617,6 +620,7 @@ window.LinalgMemoryUI = (function () {
         prompt: hit.q.prompt || "",
         kpId,
         kpName: TAGS ? TAGS.getKpName(kpId) : kpId,
+        noteText: (notesMap[mid] && String(notesMap[mid].text || "").trim()) || "",
         hasThread: !!(store.threads && store.threads[mid] && (store.threads[mid].messages || []).length)
       });
     });
@@ -631,6 +635,7 @@ window.LinalgMemoryUI = (function () {
         prompt: m.prompt || "",
         kpId,
         kpName: TAGS ? TAGS.getKpName(kpId) : kpId,
+        noteText: (notesMap[m.id] && String(notesMap[m.id].text || "").trim()) || "",
         hasThread: !!(store.threads && store.threads[m.id] && (store.threads[m.id].messages || []).length)
       });
     });
@@ -662,7 +667,8 @@ window.LinalgMemoryUI = (function () {
           ${g.items.map(it => `
             <div style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft,#f8fafc);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <div style="flex:1;min-width:220px;">
-                <div style="font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:3px;">${it.source === "exam" ? "📝" : "🗺️"} ${esc(it.title)}${it.hasThread ? " · 💬 已有对话" : ""}</div>
+                <div style="font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:3px;">${it.source === "exam" ? "📝" : "🗺️"} ${esc(it.title)}${it.noteText ? " · 📝 已记笔记" : ""}${it.hasThread ? " · 💬 已有对话" : ""}</div>
+                ${it.noteText ? `<div style="font-size:13px;font-weight:700;color:#92400e;margin-bottom:3px;">📝 我的笔记：${esc(it.noteText)}</div>` : ""}
                 <div style="font-size:13.5px;line-height:1.5;">${esc(MEM.cleanMathText(it.prompt || "").slice(0, 120))}${(it.prompt || "").length > 120 ? "…" : ""}</div>
               </div>
               <button type="button" class="btn-duo btn-blue btn-xs" data-mmap-ask="${esc(it.qid)}">${it.hasThread ? "💬 查看对话" : "🐳 问 AI"}</button>
