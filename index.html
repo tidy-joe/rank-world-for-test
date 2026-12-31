@@ -432,10 +432,10 @@
         </div>
         <div class="notes-stats-bar" id="memoryHubStatsBar"></div>
         <div class="exam-filter-tabs" id="memoryHubTabs">
-          <button class="exam-tab active" data-hub-tab="memories">🧠 认知记忆 (0)</button>
-          <button class="exam-tab" data-hub-tab="threads">💬 AI 答疑档案 (0)</button>
-          <button class="exam-tab" data-hub-tab="profile">🩺 学习画像 & 复盘</button>
-          <button class="exam-tab" data-hub-tab="packet">⚡ 喂给 AI (MEMORY.md)</button>
+          <button class="exam-tab active" data-hub-tab="mistakes_map">🎯 错题题型分布 (0)</button>
+          <button class="exam-tab" data-hub-tab="threads">💬 AI 对话集合 (0)</button>
+          <button class="exam-tab" data-hub-tab="profile">🩺 AI 学习画像</button>
+          <button class="exam-tab" data-hub-tab="packet">📦 导出错题与对话集</button>
         </div>
         <div id="memoryHubBody"></div>
       </section>
@@ -879,10 +879,10 @@
         </div>
         <div class="notes-stats-bar" id="maMemoryHubStatsBar"></div>
         <div class="exam-filter-tabs" id="maMemoryHubTabs">
-          <button class="exam-tab active" data-hub-tab="memories">🧠 认知记忆 (0)</button>
-          <button class="exam-tab" data-hub-tab="threads">💬 AI 答疑档案 (0)</button>
-          <button class="exam-tab" data-hub-tab="profile">🩺 学习画像 & 复盘</button>
-          <button class="exam-tab" data-hub-tab="packet">⚡ 喂给 AI (MEMORY.md)</button>
+          <button class="exam-tab active" data-hub-tab="mistakes_map">🎯 错题题型分布 (0)</button>
+          <button class="exam-tab" data-hub-tab="threads">💬 AI 对话集合 (0)</button>
+          <button class="exam-tab" data-hub-tab="profile">🩺 AI 学习画像</button>
+          <button class="exam-tab" data-hub-tab="packet">📦 导出错题与对话集</button>
         </div>
         <div id="maMemoryHubBody"></div>
       </section>
@@ -1378,7 +1378,7 @@
 
           <div class="tutor-bottom-bar">
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <button type="button" class="btn-duo btn-green btn-sm" id="tutorExtractBtn" title="调用你的 AI 从上方对话自动提炼结构化避坑/顿悟 Memory">🧠 从对话提炼存入 Memory</button>
+              <button type="button" class="btn-duo btn-green btn-sm hidden" id="tutorExtractBtn" aria-hidden="true">🧠 提炼</button>
               <span class="tutor-ctx-hint" id="tutorCtxHint">上下文：近 60 条 · 最大输出 不限（模型默认）</span>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">

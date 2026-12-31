@@ -383,6 +383,85 @@ window.LearningMemory = (function () {
     };
   }
 
+  // ==================== 确定性同类错题召回（仅提示用户实际做错过的相同知识点/题型错题，零随机性） ====================
+  function recallSimilarMistakes(appState, ctx, opts = {}) {
+    const store = ensureStore(appState);
+    const { limit = 4 } = opts;
+    const subj = opts.subject || store.subject || "linalg";
+    const env = getSubjectEnv(subj);
+    const TAGS = env.TAGS;
+    const qid = (ctx && ctx.qid) || "";
+
+    const resolvedTarget = resolveTagsForEnv(env, ctx || {});
+    const targetKp = (ctx && ctx.primaryKpId) || (ctx && Array.isArray(ctx.kpIds) && ctx.kpIds[0]) || resolvedTarget.primaryKpId || "";
+    const typeLabel = targetKp && TAGS ? TAGS.getKpName(targetKp) : "";
+    if (!targetKp) return { typeKey: "", typeLabel: "", items: [], totalMatched: 0 };
+
+    const matched = [];
+    const seen = new Set();
+    const metaMap = (appState && appState.mistakeMeta) || {};
+    const threads = (store && store.threads) || {};
+
+    // 1. 扫描天梯错题（appState.mistakes）
+    const qMap = env.QUESTIONS || {};
+    const ladderIdx = {};
+    Object.keys(qMap).forEach(lvId => {
+      (qMap[lvId] || []).forEach(q => {
+        if (q && q.id) ladderIdx[q.id] = { q, lvId };
+      });
+    });
+
+    (appState && Array.isArray(appState.mistakes) ? appState.mistakes : []).forEach(mid => {
+      if (!mid || mid === qid || seen.has(mid)) return;
+      const hit = ladderIdx[mid];
+      if (!hit) return;
+      const t = resolveTagsForEnv(env, { source: "ladder", levelId: hit.lvId, ...hit.q });
+      if (t.primaryKpId !== targetKp) return;
+      seen.add(mid);
+      const addedAt = Number((metaMap[mid] && metaMap[mid].addedAt) || 0);
+      const th = threads[mid];
+      matched.push({
+        qid: mid,
+        source: "ladder",
+        levelId: hit.lvId,
+        title: `天梯 ${hit.lvId}`,
+        prompt: hit.q.prompt || "",
+        kpId: targetKp,
+        kpName: typeLabel,
+        addedAt,
+        hasThread: !!(th && ((th.messages && th.messages.length) || th.summary))
+      });
+    });
+
+    // 2. 扫描大邮整卷错题（appState.examMistakes）
+    (appState && Array.isArray(appState.examMistakes) ? appState.examMistakes : []).forEach(m => {
+      if (!m || !m.id || m.id === qid || seen.has(m.id)) return;
+      const t = resolveTagsForEnv(env, { source: "exam", examId: m.examId, prompt: m.prompt, tag: m.category });
+      if (t.primaryKpId !== targetKp) return;
+      seen.add(m.id);
+      const th = threads[m.id];
+      matched.push({
+        qid: m.id,
+        source: "exam",
+        examId: m.examId || "",
+        title: `${m.examTitle || "大邮整卷"} · ${m.no || ""}`,
+        prompt: m.prompt || "",
+        kpId: targetKp,
+        kpName: typeLabel,
+        addedAt: Number(m.addedAt || 0),
+        hasThread: !!(th && ((th.messages && th.messages.length) || th.summary))
+      });
+    });
+
+    matched.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
+    return {
+      typeKey: targetKp,
+      typeLabel,
+      items: matched.slice(0, limit),
+      totalMatched: matched.length
+    };
+  }
+
   // ==================== 3. L1 对话档案 & L2 记忆 CRUD + AI 整合 ====================
   function getThread(appState, qid) {
     const store = ensureStore(appState);
@@ -1009,6 +1088,7 @@ window.LearningMemory = (function () {
     recordHintOpened,
     recordAiAsked,
     recallForQuestion,
+    recallSimilarMistakes,
     getThread,
     upsertThread,
     deleteThread,

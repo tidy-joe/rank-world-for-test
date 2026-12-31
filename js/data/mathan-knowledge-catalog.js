@@ -416,8 +416,63 @@ window.MATHAN_KP_CATALOG = (function () {
   const LEVEL_DEFAULT_KP = {};
   ITEMS.forEach(function (it) { LEVEL_DEFAULT_KP[it.levelId] = it.id; });
 
+  // 面向 97 套《大邮数学集》数分真卷的精准知识点+题型分类规则（按特征区分度从高到低匹配）
+  const EXAM_KP_RULES = [
+    // 十、无穷级数
+    { id: "kp-10-4", re: /傅里叶|Fourier|狄利克雷|奇延拓|偶延拓|周期为\s*2π|正弦级数|余弦级数/i },
+    { id: "kp-10-3", re: /幂级数|收敛半径|收敛域|和函数|展开成.*幂级数|展开为.*幂级数|阿贝尔/ },
+    { id: "kp-10-2", re: /交错级数|绝对收敛|条件收敛|莱布尼茨|\(-1\)\^|（-1）\^/ },
+    { id: "kp-10-1", re: /正项级数|级数.*收敛|级数.*发散|审敛|敛散性.*∑|∑|bigop\(∑/ },
+    // 九、曲线与曲面积分
+    { id: "kp-9-4",  re: /高斯公式|斯托克斯|通量|散度|旋度|曲面积分|∬.*dydz|∬.*dzdx|∬.*dxdy|dS/i },
+    { id: "kp-9-3",  re: /格林公式|与路径无关|全微分.*原函数|∮|第二类曲线积分|对坐标的曲线积分|P\s*dx\s*\+\s*Q\s*dy/i },
+    { id: "kp-9-1",  re: /曲线积分|弧长.*积分|ds\b/ },
+    // 八、重积分
+    { id: "kp-8-3",  re: /三重积分|∭|柱坐标|球坐标|dv\b|dxdydz/i },
+    { id: "kp-8-2",  re: /交换积分次序|换序|极坐标.*二重|二重积分.*极坐标/ },
+    { id: "kp-8-1",  re: /二重积分|∬|dxdy|dσ/i },
+    // 七、多元函数微分学
+    { id: "kp-7-4",  re: /条件极值|拉格朗日乘数|多元极值|驻点.*f_\{?x|f_\{?xx|AC\s*[-−]\s*B|切平面|法线方程|法向量/ },
+    { id: "kp-7-3",  re: /方向导数|梯度|grad\s*f|最大方向导数/i },
+    { id: "kp-7-2",  re: /偏导|全微分|∂[zfuv]|z\s*=\s*f\([^)]*,|u\s*=\s*f\([^)]*,|二元函数|三元函数|多元函数/ },
+    { id: "kp-7-1",  re: /二重极限|\(x,\s*y\)\s*→|x\s*→\s*0,\s*y\s*→\s*0/ },
+    // 六、常微分方程
+    { id: "kp-6-4",  re: /y″|y''|二阶.*常系数|特征方程|常系数.*微分方程|y\^\{?″\}?/ },
+    { id: "kp-6-3",  re: /降阶|可降阶/ },
+    { id: "kp-6-2",  re: /一阶线性|伯努利|齐次.*微分方程/ },
+    { id: "kp-6-1",  re: /微分方程|通解|特解|frac\(dy,\s*dx\)|dy\/dx|满足.*y\(/ },
+    // 五、定积分与反常积分
+    { id: "kp-5-3",  re: /反常积分|广义积分|瑕点|敛散性.*∫|bigop\(∫,\s*[^,]*∞|bigop\(∫,\s*[^,]+,\s*[^)]*∞/ },
+    { id: "kp-5-2",  re: /旋转体|体积|所围.*面积|图形的面积|曲线弧|弧长|平面图形/ },
+    { id: "kp-5-1",  re: /定积分|变限积分|bigop\(∫,\s*[^,]+,\s*[^)]+\)|∫_\{?[^}\s]+\}?\^/ },
+    // 四、不定积分
+    { id: "kp-4-2",  re: /分部积分|换元.*积分|有理函数.*积分/ },
+    { id: "kp-4-1",  re: /不定积分|原函数|计算积分|求积分|∫\s*frac|∫\s*[a-zA-Z0-9(]|bigop\(∫/ },
+    // 三、微分中值定理与导数应用
+    { id: "kp-3-1",  re: /罗尔|拉格朗日|柯西|中值定理|存在\s*ξ|使得\s*f[′″']/ },
+    { id: "kp-3-2",  re: /泰勒|麦克劳林|佩亚诺|洛必达|L’Hôpital|高阶导数|f\^\{\(\d+\)\}|f\^\{\(n\)\}/ },
+    { id: "kp-3-3",  re: /极值|最值|单调区间|单调性|凹凸|拐点|渐近线|切线|不等式|证明.*>/ },
+    // 二、导数与微分
+    { id: "kp-2-3",  re: /参数方程|隐函数|由方程.*确定|d\^\{?2\}?y|frac\(d\^\{?2\}?y/ },
+    { id: "kp-2-1",  re: /可导|左右导数|不可导|求导|导数|切线斜率|微分\s*d\s*y|f′\(|f'\(|y′|y″|f″/ },
+    // 一、极限与连续
+    { id: "kp-1-3",  re: /间断点|连续性|可去|跳跃|无穷间断|连续函数|零点/ },
+    { id: "kp-1-2",  re: /无穷小|等价无穷小|高阶无穷小|同阶|低阶|bigop\(lim,\s*x|lim.*x\s*→/ },
+    { id: "kp-1-1",  re: /数列|bigop\(lim,\s*n|lim.*n\s*→|极限|ε[–-]N|夹逼|单调有界/ }
+  ];
+
+  function resolveExamItemKpId(q) {
+    const hay = `${(q && q.tag) || ""} ${(q && q.prompt) || ""} ${Array.isArray(q && q.options) ? q.options.join(" ") : ""}`;
+    for (let i = 0; i < EXAM_KP_RULES.length; i++) {
+      if (EXAM_KP_RULES[i].re.test(hay)) return EXAM_KP_RULES[i].id;
+    }
+    return "kp-1-4";
+  }
+
   function resolveQuestionKpId(levelId, q) {
-    return LEVEL_DEFAULT_KP[levelId] || "kp-1-1";
+    if (levelId && LEVEL_DEFAULT_KP[levelId]) return LEVEL_DEFAULT_KP[levelId];
+    if (q && (q.prompt || q.tag)) return resolveExamItemKpId(q);
+    return "kp-1-1";
   }
 
   function getLitCount(s) {

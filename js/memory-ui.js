@@ -38,7 +38,7 @@ window.LinalgMemoryUI = (function () {
   };
 
   // 状态
-  let activeHubTab = "memories"; // "memories" | "threads" | "profile" | "packet"
+  let activeHubTab = "mistakes_map"; // "mistakes_map" | "threads" | "profile" | "packet"
   let memStatusFilter = "active"; // "active" | "all" | "mastered"
   let memTypeFilter = "all";      // "all" | "pitfall" | "aha" | "strategy"
   let memSearchQuery = "";
@@ -316,9 +316,9 @@ window.LinalgMemoryUI = (function () {
       const state = h.getState && h.getState();
       if (!state) return;
       const store = MEM.ensureStore(state, h.subject);
-      const activeMems = store.memories.filter(m => m.status !== "mastered").length;
       const threadCount = Object.keys(store.threads || {}).length;
-      const total = activeMems || threadCount;
+      const mistakeCount = (state.mistakes || []).length + (state.examMistakes || []).length;
+      const total = threadCount || mistakeCount;
       const badge = document.getElementById(h.navBadgeId);
       if (badge) {
         badge.textContent = String(total);
@@ -365,32 +365,25 @@ window.LinalgMemoryUI = (function () {
   // ==================== 2. 防剧透轻量版「同类错题 Memory 跳出」 ====================
   function buildRecallCardHtml(recalls, opts = {}) {
     if (!recalls || !recalls.items || !recalls.items.length) return "";
-    const TAGS = getTags(opts.subject);
     const expanded = !!opts.autoExpand;
     const isWrongTrigger = opts.triggerReason === "wrong";
     const idPrefix = opts.idPrefix || "recall";
-    const count = recalls.items.length;
-    const maxReinforce = Math.max(...recalls.items.map(r => r.memory.reinforceCount || 1));
+    const total = recalls.totalMatched || recalls.items.length;
+    const typeLabel = recalls.typeLabel || "同类型题";
 
     const headerLabel = isWrongTrigger
-      ? `⚠️ 命中 ${count} 条同类历史避坑记忆（之前踩过类似坑）`
-      : `🧠 命中 ${count} 条同类避坑记忆${maxReinforce >= 2 ? ` · 含高频坑 ×${maxReinforce}` : ""}`;
+      ? `⚠️ 你之前做错过 ${total} 道同类型题【${esc(typeLabel)}】`
+      : `⚠️ 你曾做错过 ${total} 道同类型题【${esc(typeLabel)}】`;
 
-    const rowsHtml = recalls.items.map(r => {
-      const m = r.memory;
-      const errInfo = TAGS ? TAGS.getErrorTypeInfo(m.errorType) : { icon: "📌", label: "" };
-      const typeIcon = m.type === "pitfall" ? "🚧" : m.type === "aha" ? "💡" : "🧭";
-      const reasonsHtml = (r.reasons || []).slice(0, 2).map(rs =>
-        `<span class="mem-reason-pill ${rs.kind === "kp" ? "exact" : "pat"}">${esc(rs.label)}</span>`
-      ).join("");
+    const rowsHtml = recalls.items.map(it => {
+      const cleanPrompt = (getMem() && getMem().cleanMathText ? getMem().cleanMathText(it.prompt || "") : String(it.prompt || "")).slice(0, 110);
       return `
-        <div class="mem-recall-item type-${esc(m.type)}">
+        <div class="mem-recall-item type-pitfall">
           <div class="mem-recall-item-top">
-            <span class="mem-type-badge">${typeIcon} ${esc(errInfo.label || "记忆")}</span>
-            ${(m.reinforceCount || 1) >= 2 ? `<span class="mem-reinforce-pill">复发 ×${m.reinforceCount}</span>` : ""}
-            ${reasonsHtml}
+            <span class="mem-type-badge">${it.source === "exam" ? "📝 整卷" : "🗺️ 天梯"} · ${esc(it.title)}</span>
+            ${it.hasThread ? '<span class="mem-reason-pill exact">💬 有 AI 对话</span>' : ""}
           </div>
-          <div class="mem-recall-summary">${esc(m.summary)}</div>
+          <div class="mem-recall-summary">${esc(cleanPrompt)}${String(it.prompt || "").length > 110 ? "…" : ""}</div>
         </div>
       `;
     }).join("");
@@ -399,11 +392,11 @@ window.LinalgMemoryUI = (function () {
       <div class="mem-recall-box ${expanded ? "is-open" : ""} ${isWrongTrigger ? "is-alert" : ""}" data-recall-box="${esc(idPrefix)}">
         <div class="mem-recall-bar" data-recall-toggle="${esc(idPrefix)}" role="button" tabindex="0">
           <span class="mem-recall-title">${headerLabel}</span>
-          <span class="mem-recall-hint">${expanded ? "收起 ▴" : "点击轻预览（防剧透）▾"}</span>
+          <span class="mem-recall-hint">${expanded ? "收起 ▴" : "点击查看同类错题（防剧透）▾"}</span>
         </div>
         <div class="mem-recall-body ${expanded ? "" : "hidden"}">
           ${rowsHtml}
-          ${opts.showAskBtn ? `<div class="mem-recall-foot"><button type="button" class="btn-duo btn-blue btn-xs" data-recall-ask-ai="${esc(opts.askRef || "")}">🐳 带这段记忆问大肥鱼</button></div>` : ""}
+          ${opts.showAskBtn ? `<div class="mem-recall-foot"><button type="button" class="btn-duo btn-blue btn-xs" data-recall-ask-ai="${esc(opts.askRef || "")}">🐳 结合同类错题问大肥鱼</button></div>` : ""}
         </div>
       </div>
     `;
@@ -416,17 +409,18 @@ window.LinalgMemoryUI = (function () {
     if (!container) return;
     const state = h.getState();
     const MEM = getMem();
-    if (!state || !MEM || !question) {
+    if (!state || !MEM || !question || typeof MEM.recallSimilarMistakes !== "function") {
       container.classList.add("hidden");
       container.innerHTML = "";
       return;
     }
 
-    const recalls = MEM.recallForQuestion(state, {
+    const recalls = MEM.recallSimilarMistakes(state, {
       qid: question.id,
+      prompt: question.prompt,
       kpIds: (tags && tags.kpIds) || [],
-      patternTags: (tags && tags.patternTags) || []
-    }, { limit: 3 });
+      primaryKpId: (tags && tags.primaryKpId) || ""
+    }, { limit: 3, subject: h.subject });
 
     if (!recalls.items.length) {
       container.classList.add("hidden");
@@ -455,7 +449,7 @@ window.LinalgMemoryUI = (function () {
         const willOpen = body.classList.contains("hidden");
         body.classList.toggle("hidden", !willOpen);
         box.classList.toggle("is-open", willOpen);
-        if (hint) hint.textContent = willOpen ? "收起 ▴" : "点击轻预览（防剧透）▾";
+        if (hint) hint.textContent = willOpen ? "收起 ▴" : "点击查看同类错题（防剧透）▾";
       });
     }
 
@@ -475,9 +469,9 @@ window.LinalgMemoryUI = (function () {
     const state = h ? h.getState() : null;
     const MEM = getMem();
     const env = getSubjectEnv(subj);
-    if (!state || !MEM || !env.TAGS || !it) return "";
+    if (!state || !MEM || !env.TAGS || !it || typeof MEM.recallSimilarMistakes !== "function") return "";
     const tags = MEM.resolveTagsForEnv(env, { source: "exam", examId: exam ? exam.id : "", ...it });
-    const recalls = MEM.recallForQuestion(state, { qid: it.id, ...tags }, { limit: 2 });
+    const recalls = MEM.recallSimilarMistakes(state, { qid: it.id, prompt: it.prompt, ...tags }, { limit: 3, subject: subj });
     if (!recalls.items.length) return "";
     return buildRecallCardHtml(recalls, {
       subject: subj,
@@ -561,22 +555,21 @@ window.LinalgMemoryUI = (function () {
     updateNavBadge(h.subject);
     syncAiStatusBadges();
 
+    const totalMistakes = (state.mistakes || []).length + (state.examMistakes || []).length;
     if (statsEl) {
       statsEl.innerHTML = `
-        <span class="pill red">🚧 活跃避坑 ${store.memories.filter(m => m.status !== "mastered" && m.type === "pitfall").length}</span>
-        <span class="pill green">💡 顿悟/策略 ${store.memories.filter(m => m.status !== "mastered" && m.type !== "pitfall").length}</span>
-        <span class="pill blue">💬 AI 答疑档案 ${obj.threadCount}</span>
-        <span class="pill">✅ 已毕业记忆 ${obj.masteredMemoryCount}</span>
-        <span class="pill">🎯 识别薄弱考点 ${obj.weakKps.length} 个</span>
+        <span class="pill red">🎯 累计错题 ${totalMistakes} 道</span>
+        <span class="pill blue">💬 AI 对话档案 ${obj.threadCount} 份</span>
+        <span class="pill">🧩 识别薄弱题型 ${obj.weakKps.length} 类</span>
       `;
     }
 
     // 更新 Tab 徽章
     const tabLabels = {
-      memories: `🧠 认知记忆 (${store.memories.length})`,
-      threads: `💬 AI 答疑档案 (${obj.threadCount})`,
-      profile: `🩺 学习画像 & 复盘`,
-      packet: `⚡ 喂给 AI (MEMORY.md)`
+      mistakes_map: `🎯 错题题型分布 (${totalMistakes})`,
+      threads: `💬 AI 对话集合 (${obj.threadCount})`,
+      profile: `🩺 AI 学习画像`,
+      packet: `📦 导出错题与对话集`
     };
     document.querySelectorAll(`#${h.hubTabsId} .exam-tab`).forEach(btn => {
       const t = btn.dataset.hubTab;
@@ -584,10 +577,110 @@ window.LinalgMemoryUI = (function () {
       btn.classList.toggle("active", t === activeHubTab);
     });
 
-    if (activeHubTab === "memories") renderHubMemoriesTab(body, state, store, h);
+    if (activeHubTab === "mistakes_map" || activeHubTab === "memories") renderHubMistakesMapTab(body, state, store, h);
     else if (activeHubTab === "threads") renderHubThreadsTab(body, state, store, h);
     else if (activeHubTab === "profile") renderHubProfileTab(body, state, store, obj, h);
     else if (activeHubTab === "packet") renderHubPacketTab(body, state, h);
+  }
+
+  // 按「知识点 × 题型」分组展示全部真实错题，替代随机 AI 提炼记忆
+  function renderHubMistakesMapTab(body, state, store, h) {
+    const subj = h.subject;
+    const MEM = getMem();
+    const env = getSubjectEnv(subj);
+    const TAGS = env.TAGS;
+    const qMap = env.QUESTIONS || {};
+    const ladderIdx = {};
+    Object.keys(qMap).forEach(lvId => {
+      (qMap[lvId] || []).forEach(q => {
+        if (q && q.id) ladderIdx[q.id] = { q, lvId };
+      });
+    });
+
+    const groups = new Map();
+    const addEntry = (item) => {
+      const key = item.kpId || "other";
+      const cur = groups.get(key) || { kpId: key, kpName: item.kpName || "未分类题型", items: [] };
+      cur.items.push(item);
+      groups.set(key, cur);
+    };
+
+    (state.mistakes || []).forEach(mid => {
+      const hit = ladderIdx[mid];
+      if (!hit) return;
+      const t = MEM.resolveTagsForEnv(env, { source: "ladder", levelId: hit.lvId, ...hit.q });
+      const kpId = t.primaryKpId || "other";
+      addEntry({
+        qid: mid,
+        source: "ladder",
+        title: `天梯 ${hit.lvId}`,
+        prompt: hit.q.prompt || "",
+        kpId,
+        kpName: TAGS ? TAGS.getKpName(kpId) : kpId,
+        hasThread: !!(store.threads && store.threads[mid] && (store.threads[mid].messages || []).length)
+      });
+    });
+    (state.examMistakes || []).forEach(m => {
+      if (!m || !m.id) return;
+      const t = MEM.resolveTagsForEnv(env, { source: "exam", examId: m.examId, prompt: m.prompt, tag: m.category });
+      const kpId = t.primaryKpId || "other";
+      addEntry({
+        qid: m.id,
+        source: "exam",
+        title: `${m.examTitle || "大邮整卷"} · ${m.no || ""}`,
+        prompt: m.prompt || "",
+        kpId,
+        kpName: TAGS ? TAGS.getKpName(kpId) : kpId,
+        hasThread: !!(store.threads && store.threads[m.id] && (store.threads[m.id].messages || []).length)
+      });
+    });
+
+    const sortedGroups = Array.from(groups.values()).sort((a, b) => b.items.length - a.items.length);
+    if (!sortedGroups.length) {
+      body.innerHTML = `
+        <div class="bank-card notes-empty">
+          <div style="font-size:42px;margin-bottom:8px;">🎯</div>
+          <h3>目前还没有错题记录</h3>
+          <p style="color:var(--text-muted);margin-top:6px;line-height:1.65;">
+            刷天梯或大邮真卷时，做错或手动标为错题的题目会按<strong>「知识点 + 题型」</strong>自动归档在这里；<br/>
+            以后再遇到<strong>相同题型</strong>的题目时，顶部会自动轻提示你曾经做错过的同类错题（绝不剧透当前题）。
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    body.innerHTML = sortedGroups.map(g => `
+      <div class="bank-card" style="margin-bottom:12px;">
+        <div class="bank-card-top" style="margin-bottom:8px;">
+          <div class="bank-pills">
+            <span class="pill blue">🧩 ${esc(g.kpName)}</span>
+            <span class="pill red">共做错 ${g.items.length} 道</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${g.items.map(it => `
+            <div style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft,#f8fafc);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div style="flex:1;min-width:220px;">
+                <div style="font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:3px;">${it.source === "exam" ? "📝" : "🗺️"} ${esc(it.title)}${it.hasThread ? " · 💬 已有对话" : ""}</div>
+                <div style="font-size:13.5px;line-height:1.5;">${esc(MEM.cleanMathText(it.prompt || "").slice(0, 120))}${(it.prompt || "").length > 120 ? "…" : ""}</div>
+              </div>
+              <button type="button" class="btn-duo btn-blue btn-xs" data-mmap-ask="${esc(it.qid)}">${it.hasThread ? "💬 查看对话" : "🐳 问 AI"}</button>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `).join("");
+
+    body.querySelectorAll("[data-mmap-ask]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (window.DuoSound) window.DuoSound.click();
+        setActiveHost(subj);
+        const qid = btn.dataset.mmapAsk;
+        const fullCtx = (h && h.resolveQuestionContextById && h.resolveQuestionContextById(qid)) || (store.threads && store.threads[qid]);
+        if (fullCtx) openTutorForQuestion(fullCtx, { spoilerFree: false, viewKind: "review", subject: subj });
+      });
+    });
   }
 
   function renderHubMemoriesTab(body, state, store, h) {
@@ -1227,11 +1320,9 @@ window.LinalgMemoryUI = (function () {
     const thread = MEM.getThread(state, tutorCtx.qid);
     const messages = (thread && thread.messages) || [];
     const qMems = MEM.getQuestionMemories(state, tutorCtx.qid);
-    const recalled = MEM.recallForQuestion(state, {
-      qid: tutorCtx.qid,
-      kpIds: tutorCtx.kpIds,
-      patternTags: tutorCtx.patternTags
-    }, { limit: 3 });
+    const recalled = typeof MEM.recallSimilarMistakes === "function"
+      ? MEM.recallSimilarMistakes(state, tutorCtx, { limit: 3, subject: subj })
+      : { items: [], typeLabel: "" };
 
     // 伴侣名称、视图徽章、模式切换、全屏态
     const compBadge = document.getElementById("tutorCompanionBadge");
@@ -1301,14 +1392,14 @@ window.LinalgMemoryUI = (function () {
       socBtn.textContent = tutorSpoilerFree ? "🛡️ 防剧透：开" : "📖 完整复盘";
     }
 
-    // 顶部的历史记忆透视条（纯净模式绝不注入任何记忆，因此同步隐藏）
+    // 顶部的同类型历史错题透视条（纯净模式隐藏，仅在确实做错过同类型题时出现）
     const recallStrip = document.getElementById("tutorRecallStrip");
     if (recallStrip) {
       if (tutorMode !== "pure" && ctxOpts.injectMemories !== false && recalled.items.length) {
         recallStrip.classList.remove("hidden");
         recallStrip.innerHTML = `
-          <span class="tutor-recall-label">🧠 已注入关联记忆（${recalled.items.length} 条）：</span>
-          ${recalled.items.map(r => `<span class="tutor-recall-chip" title="${esc(r.memory.summary)}">${r.memory.type === "pitfall" ? "🚧" : "💡"} ${esc(r.memory.summary.slice(0, 32))}${r.memory.summary.length > 32 ? "…" : ""}</span>`).join("")}
+          <span class="tutor-recall-label">⚠️ 曾做错同类型题（${esc(recalled.typeLabel || "")} · ${recalled.totalMatched || recalled.items.length} 道）：</span>
+          ${recalled.items.map(r => `<span class="tutor-recall-chip" title="${esc(r.title)}">${r.source === "exam" ? "📝" : "🗺️"} ${esc(r.title)}</span>`).join("")}
         `;
       } else {
         recallStrip.classList.add("hidden");
@@ -1417,7 +1508,6 @@ window.LinalgMemoryUI = (function () {
           <div class="tutor-bubble">
             <div class="tutor-bubble-head">
               <span>${isUser ? "🧑 我" : `🐳 ${esc(compName)}`}</span>
-              ${!isUser && !tutorIsStreaming ? `<button type="button" class="tutor-pin-btn" data-pin-msg="${idx}" title="把这条回答的核心要点钉成一条长期 Memory">📌 钉成记忆</button>` : ""}
             </div>
             <div class="tutor-bubble-body">${isUser ? renderRichReply(m.content) : renderAiBubbleHtml(m.content, m.reasoning, false)}</div>
           </div>

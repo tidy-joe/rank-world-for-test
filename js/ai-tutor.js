@@ -453,18 +453,14 @@ window.LinalgAITutor = (function () {
       }
     }
 
-    // 5. 历史 Memory 注入（可开关）
-    if (ctxOpts.injectMemories !== false && MEM && ctx) {
-      const recalled = MEM.recallForQuestion(
-        appState,
-        { qid: ctx.qid, kpIds: ctx.kpIds, patternTags: ctx.patternTags },
-        { limit: 5 }
-      ).items;
-      if (recalled.length) {
+    // 5. 同题型历史错题注入（仅基于用户真实做错过的同类型题，可开关）
+    if (ctxOpts.injectMemories !== false && MEM && ctx && typeof MEM.recallSimilarMistakes === "function") {
+      const sim = MEM.recallSimilarMistakes(appState, ctx, { limit: 3, subject: store.subject });
+      if (sim.items.length) {
         parts.push("");
-        parts.push("【关联历史 Memory（可自然呼应）】");
-        recalled.forEach((r, i) => {
-          parts.push(`${i + 1}. [复发×${r.memory.reinforceCount || 1}] ${r.memory.summary}`);
+        parts.push(`【学生曾做错过的同类型题（${sim.typeLabel} · 共 ${sim.totalMatched} 道）】`);
+        sim.items.forEach((it, i) => {
+          parts.push(`${i + 1}. [${it.title}] ${clean(it.prompt).slice(0, 120)}`);
         });
       }
     }
