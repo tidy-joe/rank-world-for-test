@@ -65,7 +65,7 @@ window.MathRender = (function () {
   const RE_WORD = /^[A-Za-z0-9_]$/;
   const RE_BLANK = /_{3,}/g;
   const RE_NBSP = /[\u00a0\u2004\u2005\u2006\u2007\u2008\u2009]/g;
-  const FUNCS = { frac: 1, sqrt: 1, cases: 1, aligned: 1, boxed: 1, stack: 1, bigop: 1, vec: 1 };
+  const FUNCS = { frac: 1, sqrt: 1, root: 1, cases: 1, aligned: 1, boxed: 1, stack: 1, bigop: 1, vec: 1 };
 
   function escapeHtml(str) {
     return String(str)
@@ -234,6 +234,12 @@ window.MathRender = (function () {
     }
     if (name === "sqrt") {
       return "\\sqrt{" + dslToLatex(inner.trim()) + "}";
+    }
+    if (name === "root") {
+      const parts = splitTop(inner, ",");
+      const idx = (parts[0] || "").trim();
+      const rad = parts.length > 1 ? parts.slice(1).join(", ").trim() : "";
+      return "\\sqrt[" + dslToLatex(idx) + "]{" + dslToLatex(rad) + "}";
     }
     if (name === "boxed") {
       return "\\boxed{" + dslToLatex(inner.trim()) + "}";
@@ -431,6 +437,12 @@ window.MathRender = (function () {
     }
     if (name === "sqrt") {
       return '<span class="m-sqrt">' + SVG_SQRT + '<span class="m-sqrt-body">' + renderInline(inner.trim()) + "</span></span>";
+    }
+    if (name === "root") {
+      const parts = splitTop(inner, ",");
+      const idx = (parts[0] || "").trim();
+      const rad = parts.length > 1 ? parts.slice(1).join(", ").trim() : "";
+      return '<span class="m-sup">' + renderInline(idx) + '</span><span class="m-sqrt">' + SVG_SQRT + '<span class="m-sqrt-body">' + renderInline(rad) + "</span></span>";
     }
     if (name === "boxed") {
       return '<span class="m-boxed">' + renderInline(inner.trim()) + "</span>";
