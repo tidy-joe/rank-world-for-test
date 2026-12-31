@@ -1415,6 +1415,7 @@
           ${toolbar}
           ${recallHtml}
           <div class="exam-q-head">${window.MathRender.format(it.prompt)}</div>
+          ${it.figureSvg ? `<div class="exam-item-figure">${it.figureSvg}</div>` : ""}
           <div class="exam-opts-grid">${optsHtml}</div>
           ${ansBanner}
         </div>
@@ -1430,12 +1431,14 @@
     const formattedPrompt = it.prompt.length > 260
       ? `<div class="exam-raw-paper">${window.MathRender.format(it.prompt)}</div>`
       : `<div class="exam-q-head">${window.MathRender.format(it.prompt)}</div>`;
+    const figHtml = it.figureSvg ? `<div class="exam-item-figure">${it.figureSvg}</div>` : "";
 
     return `
       <div class="exam-section-card" id="exam-item-${idx}">
         ${toolbar}
         ${subjRecallHtml}
         ${formattedPrompt}
+        ${figHtml}
         <textarea class="exam-scratchpad" style="margin-top:10px;" data-scratch-id="${it.id}" placeholder="写下你的思路/结果草稿（卡壳可点右上角「📋 复制问 AI」或「📌 标为错题」）..." ${sub ? "readonly" : ""}>${noteText}</textarea>
         ${
           revealed
@@ -3321,6 +3324,7 @@
       examId: ex ? ex.id : "",
       title: `${exTitle} · ${it.no || ""}`,
       prompt: it.prompt || "",
+      figureSvg: it.figureSvg || "",
       options: it.options || null,
       answerSummary: ansSummary,
       explanation: it.kind === "choice" ? "" : String(it.answer || ""),

@@ -1274,6 +1274,9 @@ window.LinalgMemoryUI = (function () {
     if (promptEl) {
       const fmt = txt => (window.MathRender ? window.MathRender.format(txt || "") : esc(txt || ""));
       let qHtml = `<div class="tutor-q-stem">${fmt(tutorCtx.prompt || "")}</div>`;
+      if (tutorCtx.figureSvg) {
+        qHtml += `<div class="exam-item-figure is-compact">${tutorCtx.figureSvg}</div>`;
+      }
       if (Array.isArray(tutorCtx.options) && tutorCtx.options.length) {
         const wrongText = String(tutorCtx.userWrongChoice || "").trim();
         qHtml += `<div class="tutor-q-opts">` + tutorCtx.options.map((opt, idx) => {
