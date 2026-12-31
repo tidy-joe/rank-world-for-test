@@ -470,16 +470,17 @@ window.LinalgMemoryUI = (function () {
   }
 
   function renderExamItemRecallHtml(it, exam, opts = {}) {
-    const h = getHost("linalg");
+    const subj = opts.subject || activeSubject || "linalg";
+    const h = getHost(subj);
     const state = h ? h.getState() : null;
     const MEM = getMem();
-    const TAGS = getTags("linalg");
-    if (!state || !MEM || !TAGS || !it) return "";
-    const tags = TAGS.resolveLinalgTags({ source: "exam", examId: exam ? exam.id : "", ...it });
+    const env = getSubjectEnv(subj);
+    if (!state || !MEM || !env.TAGS || !it) return "";
+    const tags = MEM.resolveTagsForEnv(env, { source: "exam", examId: exam ? exam.id : "", ...it });
     const recalls = MEM.recallForQuestion(state, { qid: it.id, ...tags }, { limit: 2 });
     if (!recalls.items.length) return "";
     return buildRecallCardHtml(recalls, {
-      subject: "linalg",
+      subject: subj,
       autoExpand: !!opts.autoExpand,
       triggerReason: opts.triggerReason || "",
       idPrefix: `exam-recall-${it.id}`,

@@ -437,8 +437,32 @@
 
   function resolveQuestionContextById(qid) {
     const info = getQuestionById(qid);
-    if (!info) return null;
-    return buildQuestionTutorCtx(info.question, info.levelId, { viewKind: "review" });
+    if (info) {
+      return buildQuestionTutorCtx(info.question, info.levelId, { viewKind: "review" });
+    }
+    for (const ex of MA_EXAMS) {
+      const hit = (ex.items || []).find(it => it.id === qid);
+      if (hit) {
+        const ansSummary = hit.kind === "choice" && Array.isArray(hit.options)
+          ? `${String.fromCharCode(65 + hit.answer)}. ${hit.options[hit.answer] || ""}`
+          : String(hit.answer || "");
+        return {
+          subject: "mathan",
+          qid: hit.id,
+          source: "exam",
+          examId: ex.id,
+          viewKind: "review",
+          title: `#${ex.num} ${ex.title} · ${hit.no || ""}`,
+          prompt: hit.prompt || "",
+          figureSvg: hit.figureSvg || "",
+          options: hit.options || null,
+          tag: ex.category || "大邮整卷",
+          answerSummary: ansSummary,
+          explanation: hit.kind === "choice" ? (hit.explanation || "") : String(hit.answer || "")
+        };
+      }
+    }
+    return null;
   }
 
   function openCurrentLessonTutor() {
@@ -702,7 +726,7 @@
       }).join("");
     }
 
-    const totalMistakes = (state.mistakes || []).length;
+    const totalMistakes = (state.mistakes || []).length + (state.examMistakes || []).length;
     const mBadge = document.getElementById("maNavMistakesCount");
     if (mBadge) {
       mBadge.textContent = String(totalMistakes);
@@ -1266,18 +1290,60 @@
       });
     });
 
+    // 同时纳入「大邮数学集」97 套数分整卷错题（state.examMistakes）
+    (state.examMistakes || []).forEach(m => {
+      if (!m || !m.id) return;
+      const tags = TAGS_ENGINE
+        ? TAGS_ENGINE.resolveMathanTags({ source: "exam", examId: m.examId, prompt: m.prompt, tag: m.category })
+        : { kpIds: [], primaryKpId: "", patternTags: [] };
+      const primaryKpId = tags.primaryKpId || "";
+      const kpObj = primaryKpId ? KP_CATALOG.ITEM_MAP[primaryKpId] : null;
+      const kpGroup = kpObj ? KP_CATALOG.GROUPS.find(g => g.id === kpObj.groupId) : null;
+      const isChoice = m.kind === "choice";
+      const isFill = !isChoice && /^(填空|判断)/.test(String(m.no || ""));
+      const fineType = isChoice ? "choice" : (isFill ? "numeric" : "subjective");
+      const fineTypeLabel = isChoice ? "🔘 整卷选择" : (isFill ? "🔢 整卷填空" : "📝 整卷大题");
+      const sizeBucket = (isChoice || isFill) ? "small" : "big";
+      const addedAt = Number(m.addedAt || 0);
+      entries.push({
+        id: m.id,
+        levelId: m.no || "整卷",
+        isSprint: false,
+        isExam: true,
+        examId: m.examId || "",
+        examTitle: m.examTitle || "大邮数分整卷",
+        raw: m,
+        chapterKey: `exam:${m.examId || m.category || "all"}`,
+        chapterLabel: `📝 ${m.examTitle || m.category || "大邮整卷"}`,
+        kpIds: tags.kpIds || [],
+        primaryKpId,
+        kpName: kpObj ? kpObj.name : (m.category || "数分整卷"),
+        kpGroupId: kpGroup ? kpGroup.id : "other",
+        kpGroupLabel: kpGroup ? `${kpGroup.icon} ${kpGroup.name}` : "🧩 其他知识点",
+        patternTags: tags.patternTags || [],
+        fineType,
+        fineTypeLabel,
+        sizeBucket,
+        addedAt,
+        timeBucket: getMistakeTimeBucket(addedAt),
+        searchHay: `${m.prompt || ""} ${m.examTitle || ""} ${m.category || ""} ${m.no || ""} ${kpObj ? kpObj.name : ""}`.toLowerCase()
+      });
+    });
+
     entries.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
     return entries;
   }
 
   function syncMathanMistakeFilterDropdowns(allEntries) {
     const cntAll = allEntries.length;
+    const cntExam = allEntries.filter(e => e.isExam).length;
     const cntSprint = allEntries.filter(e => e.isSprint).length;
-    const cntStandard = cntAll - cntSprint;
+    const cntStandard = cntAll - cntSprint - cntExam;
     const tabNames = {
       all: `全部错题 (${cntAll})`,
       standard: `🗺️ 10 章正课错题 (${cntStandard})`,
-      sprint: `🎓 备考快车道错题 (${cntSprint})`
+      sprint: `🎓 备考快车道错题 (${cntSprint})`,
+      exam: `📝 大邮整卷错题 (${cntExam})`
     };
     document.querySelectorAll("#maMistakeFilterTabs .exam-tab").forEach(btn => {
       const c = btn.dataset.maMCat;
@@ -1373,12 +1439,20 @@
       return info ? `<span class="pill">${info.icon} ${escapeHtmlText(info.name)}</span>` : "";
     }).join("");
 
+    const badgeCls = e.isExam ? "amber" : (e.isSprint ? "red" : "blue");
+    const badgeTxt = e.isExam
+      ? `${escapeHtmlText(e.examTitle || "大邮整卷")} · ${escapeHtmlText(e.levelId)}`
+      : (e.isSprint ? `专项 ${escapeHtmlText(e.levelId)}` : `天梯 ${escapeHtmlText(e.levelId)}`);
+    const ansHtml = e.isExam
+      ? `<div><strong>参考答案：</strong>${q.kind === "choice" && Array.isArray(q.options) ? `${String.fromCharCode(65 + q.answer)}. ${format(q.options[q.answer] || "")}` : format(String(q.answer || ""))}</div>`
+      : `<div><strong>${formatQuestionAnswerSummary(q)}</strong></div><div style="margin-top:4px;">解析：${format(q.explanation)}</div>`;
+
     return `
       <div class="bank-card mistake-card ${isOpen ? "is-expanded" : ""}" data-ma-mistake-card="${escapeHtmlText(e.id)}">
         <div class="mistake-card-l1" data-ma-mistake-toggle="${escapeHtmlText(e.id)}">
           <div class="mistake-card-head">
             <div class="mistake-head-left">
-              <span class="pill ${e.isSprint ? "red" : "blue"}">${e.isSprint ? `专项 ${escapeHtmlText(e.levelId)}` : `天梯 ${escapeHtmlText(e.levelId)}`}</span>
+              <span class="pill ${badgeCls}">${badgeTxt}</span>
               <span class="mistake-meta-line">${escapeHtmlText(metaLine)}</span>
             </div>
             <div class="mistake-head-right">
@@ -1397,8 +1471,7 @@
         </div>
         <div class="mistake-card-drawer ${isOpen ? "" : "hidden"}">
           <div class="bank-answer-box">
-            <div><strong>${formatQuestionAnswerSummary(q)}</strong></div>
-            <div style="margin-top:4px;">解析：${format(q.explanation)}</div>
+            ${ansHtml}
           </div>
           ${renderNoteBlockHtml(e.id)}
           <div class="mistake-drawer-tools">
@@ -1419,8 +1492,9 @@
 
     const qStr = (maMistakeSearchQuery || "").trim().toLowerCase();
     const filtered = allEntries.filter(e => {
-      if (activeMathanMistakeCat === "standard" && e.isSprint) return false;
+      if (activeMathanMistakeCat === "standard" && (e.isSprint || e.isExam)) return false;
       if (activeMathanMistakeCat === "sprint" && !e.isSprint) return false;
+      if (activeMathanMistakeCat === "exam" && !e.isExam) return false;
       if (maMistakeFilterChapter !== "all" && e.chapterKey !== maMistakeFilterChapter) return false;
       if (maMistakeFilterKp !== "all") {
         if (maMistakeFilterKp.startsWith("grp:")) {
@@ -1546,6 +1620,7 @@
         const qid = b.dataset.removeMistake;
         window.DuoSound.click();
         state.mistakes = (state.mistakes || []).filter(id => id !== qid);
+        state.examMistakes = (state.examMistakes || []).filter(m => m.id !== qid);
         saveState();
         renderMathanAll();
         if (window.LinalgPet) {
@@ -1559,17 +1634,21 @@
       b.addEventListener("click", () => {
         const qid = b.dataset.copyLm;
         const info = getQuestionById(qid);
-        if (!info) return;
-        copyQuestionForAI(`关卡 ${info.levelId}`, info.question.prompt, info.question.options, qid, info.levelId);
+        if (info) {
+          copyQuestionForAI(`关卡 ${info.levelId}`, info.question.prompt, info.question.options, qid, info.levelId);
+          return;
+        }
+        const ctx = resolveQuestionContextById(qid);
+        if (ctx) copyQuestionForAI(ctx.title, ctx.prompt, ctx.options, qid, "");
       });
     });
     listEl.querySelectorAll("[data-open-tutor-ladder]").forEach(b => {
       b.addEventListener("click", () => {
         window.DuoSound.click();
         const qid = b.dataset.openTutorLadder;
-        const info = getQuestionById(qid);
-        if (info && MEM_UI) {
-          MEM_UI.openTutorForQuestion(buildQuestionTutorCtx(info.question, info.levelId, { viewKind: "review" }), {
+        const ctx = resolveQuestionContextById(qid);
+        if (ctx && MEM_UI) {
+          MEM_UI.openTutorForQuestion(ctx, {
             subject: "mathan",
             spoilerFree: false,
             viewKind: "review",

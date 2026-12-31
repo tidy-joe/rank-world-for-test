@@ -728,6 +728,17 @@
   const getExamState = () => (activeExamHost && activeExamHost.getState ? activeExamHost.getState() : state);
   const saveExamState = () => { if (activeExamHost && activeExamHost.saveState) activeExamHost.saveState(); else saveState(); };
   const getExamSubject = () => (activeExamHost && activeExamHost.subject) || "linalg";
+  function hasExamQuestionNote(qid) {
+    const es = getExamState();
+    if (!es || !qid) return false;
+    if (MEM_ENGINE && es.aiMemory) {
+      const m = MEM_ENGINE.getQuestionMemories(es, qid);
+      if (m && m.length) return true;
+      const t = MEM_ENGINE.getThread(es, qid);
+      if (t && ((t.messages && t.messages.length) || t.summary)) return true;
+    }
+    return !!(es.questionNotes && es.questionNotes[qid] && String(es.questionNotes[qid].text || "").trim());
+  }
 
   function calcExamGrade(score) {
     if (score >= 90) return "S";
@@ -1352,7 +1363,7 @@
           }
           <button class="viz-mini-btn" data-viz-exam-item="${idx}" title="打开本题对应可视化交互插件">🎨 可视化</button>
           <button class="copy-ai-btn" data-copy-item="${idx}" title="复制带历史记忆上下文的题目问外部 AI">📋 复制问 AI</button>
-          <button class="note-mini-btn ${hasQuestionNote(it.id) ? "has-note" : ""}" data-note-exam-item="${idx}" title="打开大肥鱼 AI 答疑与记忆抽屉（支持自带 Key 直连对话 + 自动存 Memory）">${hasQuestionNote(it.id) ? "🐳 记忆 ✓" : "🐳 问 AI / 记忆"}</button>
+          <button class="note-mini-btn ${hasExamQuestionNote(it.id) ? "has-note" : ""}" data-note-exam-item="${idx}" title="打开大肥鱼 AI 答疑与记忆抽屉（支持自带 Key 直连对话 + 自动存 Memory）">${hasExamQuestionNote(it.id) ? "🐳 记忆 ✓" : "🐳 问 AI / 记忆"}</button>
           <button class="flag-mistake-btn ${flagged ? "flagged" : ""}" data-flag-item="${idx}">
             ${flagged ? "📌 已入错题本" : "📌 标为错题"}
           </button>
@@ -1365,6 +1376,7 @@
       const isChoiceWrong = revealed && picked !== undefined && picked !== it.answer;
       const recallHtml = MEM_UI
         ? MEM_UI.renderExamItemRecallHtml(it, ex, {
+            subject: getExamSubject(),
             autoExpand: isChoiceWrong,
             triggerReason: isChoiceWrong ? "wrong" : ""
           })
@@ -1426,7 +1438,7 @@
     const sc = examSession.subjScores[it.id] ?? 0;
     const noteText = examSession.scratchpads[it.id] || "";
     const subjRecallHtml = MEM_UI
-      ? MEM_UI.renderExamItemRecallHtml(it, ex, { autoExpand: false })
+      ? MEM_UI.renderExamItemRecallHtml(it, ex, { subject: getExamSubject(), autoExpand: false })
       : "";
     const formattedPrompt = it.prompt.length > 260
       ? `<div class="exam-raw-paper">${window.MathRender.format(it.prompt)}</div>`
