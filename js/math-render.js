@@ -182,10 +182,48 @@ window.MathRender = (function () {
     return !!(window.katex && typeof window.katex.renderToString === "function");
   }
 
+  function sanitizeTexForKatex(tex) {
+    let s = String(tex || "").trim();
+    // Replace fill-in-the-blank underscores (___+) with a clean KaTeX underline box
+    s = s.replace(/_{3,}/g, "\\underline{\\hspace{2.2em}}");
+    // Normalize Unicode combining macron / precomposed bar letters (e.g. β̄, ᾱ)
+    s = s.replace(/ᾱ/g, "\\bar{\\alpha}");
+    s = s.replace(/([A-Za-z]|\\[a-zA-Z]+)\u0304/g, "\\bar{$1}");
+    s = s.replace(/\u0304/g, "");
+    // Merge illegal adjacent double subscripts/superscripts like x_{a}_{b} or r_{n}^{\alpha}_{-1}
+    let prev;
+    do {
+      prev = s;
+      s = s.replace(/_\{([^{}]*)\}\s*_\{([^{}]*)\}/g, "_{$1 $2}");
+      s = s.replace(/\^\{([^{}]*)\}\s*\^\{([^{}]*)\}/g, "^{$1 $2}");
+      s = s.replace(/_\{([^{}]*)\}(\^\{[^{}]*\})\s*_\{([^{}]*)\}/g, "_{$1 $3}$2");
+    } while (s !== prev);
+    // Balance stray unmatched braces { }
+    let depth = 0;
+    let out = "";
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch === "\\" && i + 1 < s.length) {
+        out += ch + s[i + 1];
+        i++;
+        continue;
+      }
+      if (ch === "{") { depth++; out += ch; }
+      else if (ch === "}") {
+        if (depth > 0) { depth--; out += ch; }
+      } else {
+        out += ch;
+      }
+    }
+    while (depth > 0) { out += "}"; depth--; }
+    return out;
+  }
+
   function renderKatexSafe(tex, displayMode) {
     if (!hasKatex()) return null;
     try {
-      return window.katex.renderToString(String(tex || "").trim(), {
+      const cleaned = sanitizeTexForKatex(tex);
+      return window.katex.renderToString(cleaned, {
         displayMode: !!displayMode,
         throwOnError: false,
         strict: "ignore",
@@ -312,6 +350,13 @@ window.MathRender = (function () {
       if (ch === "%" || ch === "$" || ch === "#" || ch === "&") {
         out += "\\" + ch;
         i++;
+        continue;
+      }
+      if (ch === "_" && str[i + 1] === "_" && str[i + 2] === "_") {
+        let j = i + 3;
+        while (j < n && str[j] === "_") j++;
+        out += "\\underline{\\hspace{2.2em}}";
+        i = j;
         continue;
       }
       out += ch;
