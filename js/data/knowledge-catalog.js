@@ -996,11 +996,11 @@ window.LINALG_KP_CATALOG = (function () {
     { id: "kp-geo-skew", re: /异面直线|公垂线/ },
     { id: "kp-geo-proj", re: /投影柱面|xOy|xOz|yOz|(?:向|在|到).{0,14}投影|投影(?:为|是|曲线|方程)/ },
     { id: "kp-geo-surface", re: /旋转.*曲面|二次曲面|单叶双曲面|双叶双曲面|椭球面|抛物面|锥面|柱面/ },
-    { id: "kp-geo-dist", re: /距离|夹角/ },
-    { id: "kp-geo-plane-line", re: /平面方程|直线方程|法向量|垂线|平面束|平面.*的方程|直线.*的(?:标准|参数|一般|对称式)?方程|参数方程|标准方程|点向式/ },
+    { id: "kp-geo-dist", re: /距离|夹角|三角形.{0,18}(?:面积|高)|高\s*h\s*=/ },
+    { id: "kp-geo-plane-line", re: /平面方程|直线方程|法向量|方向向量|垂线|平面束|共面|直线\s*L_?\{?1\}?|平面\s*[πΠ]|平面.*的方程|直线.*的(?:标准|参数|一般|对称式)?方程|参数方程|标准方程|点向式/ },
     // 十、范数、SVD 与矩阵分解
     { id: "kp-eng-norm", re: /‖.*‖|范数|谱半径|\|λ\|\s*≥/ },
-    { id: "kp-eng-decomp", re: /满秩分解|广义逆|Moore|LU|QR|Schur/ },
+    { id: "kp-eng-decomp", re: /满秩分解|广义逆|Moore|LU|QR|Schur|[AD]\s*\^\s*\{\s*\+\s*\}/ },
     { id: "kp-eng-svd", re: /奇异值|SVD/ },
     { id: "kp-eng-cond", re: /条件数|病态/ },
     // 五、高代/矩阵论抽象空间与算子矩阵
@@ -1024,19 +1024,19 @@ window.LINALG_KP_CATALOG = (function () {
     { id: "kp-det-special", re: /循环行列式|行和|a,\s*b,\s*b|1,\s*2,\s*3,\s*4|范德蒙|爪形|箭形/ },
     { id: "kp-det-split", re: /分块.*行列式|行列式.*分块|\|A\s*\+\s*B\||按列拆/ },
     // 二、矩阵方程、秩1与秩不等式
-    { id: "kp-mat-eq", re: /矩阵方程|AX\s*=|XA\s*=|A\s*\^\s*\{?\s*2\s*\}?\s*[-+−]|证明.*可逆|2A\s*[-⁻¹]/ },
-    { id: "kp-mat-rank1", re: /αβ|αᵀβ|uuᵀ|ββᵀ|β\s*β|秩\s*[为是]?\s*1(?![0-9])|r\(A\)\s*=\s*1|A\s*\^\s*\{?\s*n\s*\}?|Aⁿ/ },
-    { id: "kp-mat-rank-ineq", re: /AB\s*=\s*(?:0|O(?![A-Za-z]))|BA\s*=\s*(?:0|O(?![A-Za-z]))|r\(AB\)|rank\s*\(|的秩为\s*（|m\s*>\s*n.*\|AB\|/ },
-    { id: "kp-mat-mul", re: /矩阵乘法|AB\s*≠\s*BA|交换/ },
+    { id: "kp-mat-eq", re: /矩阵方程|AX\s*(?:=|[+\-−])|XA\s*(?:=|[+\-−])|BA\s*=\s*A|AB\s*=\s*[AE]\s*[+\-−]|A\s*B\s*C\s*=\s*E|B\s*A\s*C\s*=\s*E|\[\[[^\]]+\]\]\s*[AXB]\s*\[\[|A\s*α_?\{?1\}?\s*=|A\s*\^\s*\{?\s*2\s*\}?\s*[-+−]|证明.*可逆|2A\s*[-⁻¹]/ },
+    { id: "kp-mat-rank1", re: /αβ|αᵀβ|αα|α\s*α\s*\^|uuᵀ|ββᵀ|β\s*β|秩\s*[为是]?\s*1(?![0-9])|r\(A\)\s*=\s*1|A\s*\^\s*\{?\s*n\s*\}?|Aⁿ/ },
+    { id: "kp-mat-rank-ineq", re: /AB\s*=\s*(?:0|O(?![A-Za-z]))|BA\s*=\s*(?:0|O(?![A-Za-z]))|r\([A-Za-z0-9+\-−\s*]+\)|rank\s*\(|的秩(?:\s*[为是=（(]|$)|m\s*>\s*n.*\|AB\|/ },
+    { id: "kp-mat-mul", re: /矩阵乘法|AB\s*≠\s*BA|交换|[AB]\s*\^\s*\{?\s*T\s*\}?\s*[AB]|[AB]ᵀ[AB]|矩阵\s*M\s*=.*N\s*=/ },
     // 三、向量组细化
-    { id: "kp-vec-replace", re: /不能由.*线性表示|替换定理/ },
+    { id: "kp-vec-replace", re: /不能(?:由|被).*线性表示|替换定理/ },
     { id: "kp-vec-maxindep", re: /极大.*无关|向量组.{0,30}秩为\s*r/ },
     { id: "kp-vec-equiv", re: /向量组.*等价|互相线性表示/ },
     { id: "kp-vec-indep", re: /线性相关|线性无关/ },
     { id: "kp-vec-span", re: /线性表示|张成|生成的空间|生成空间|Span/ },
     { id: "kp-vec-trans", re: /过渡矩阵|换基|基变换/ },
-    { id: "kp-vec-basis", re: /基的判定|维数|坐标(?!系)/ },
-    { id: "kp-vec-basic", re: /内积|点积|模长/ },
+    { id: "kp-vec-basis", re: /基的判定|维数|基底|一组基|坐标(?!系)/ },
+    { id: "kp-vec-basic", re: /内积|点积|模长|都正交|向量.*正交/ },
     // 五、核像与投影
     { id: "kp-map-proj", re: /A\s*\^\s*\{?\s*2\s*\}?\s*=\s*A|P\s*\^\s*\{?\s*2\s*\}?\s*=\s*P|幂等|投影矩阵/ },
     { id: "kp-map-ker", re: /核空间|零空间|像空间|列空间|ker|秩-零化度/ },
@@ -1049,7 +1049,7 @@ window.LINALG_KP_CATALOG = (function () {
     { id: "kp-eig-poly", re: /B⁻¹\s*[-−]\s*E|f\(A\)|特征值.*行列式/ },
     { id: "kp-eig-basic", re: /特征值|特征向量|特征方程|迹|tr\(/ },
     { id: "kp-mat-adj-det", re: /伴随|A\*|A\s*\^\s*\{\s*\*\s*\}/ },
-    { id: "kp-mat-inv", re: /逆矩阵|可逆|A⁻¹|A\s*\^\s*-1|\^\s*\{?\s*[-−]\s*1\s*\}?/ },
+    { id: "kp-mat-inv", re: /逆矩阵|可逆|A⁻¹|A\s*\^\s*-1|\^\s*\{?\s*[-−]\s*1\s*\}?|A\s*\^\s*\{?\s*\d+\s*\}?\s*=\s*E/ },
     // 七、正交与二次型细化
     { id: "kp-quad-lsq", re: /最小二乘|A\s*\^\s*\{?\s*T\s*\}?\s*A\s*x\s*=\s*A\s*\^\s*\{?\s*T\s*\}?\s*b|AᵀAx\s*=\s*Aᵀb|A 𝖳Ax/ },
     { id: "kp-quad-orth", re: /施密特|正交化|正交矩阵|单位正交|正交向量组|两两正交/ },
@@ -1079,12 +1079,10 @@ window.LINALG_KP_CATALOG = (function () {
       }
       return ids;
     };
-    let matched = matchRules(item.prompt || "");
+    const optText = Array.isArray(item.options) ? item.options.join(" ") : "";
+    let matched = matchRules(`${item.prompt || ""} ${optText}`);
     if (!matched.length) {
       matched = matchRules(item.answer || "");
-    }
-    if (!matched.length) {
-      matched.push("kp-sys-nonhom");
     }
     return matched;
   }

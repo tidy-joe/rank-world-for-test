@@ -225,8 +225,8 @@ window.LINALG_TAGS = (function () {
     const isExam = ctx.source === "exam" || (!ctx.levelId && ctx.kind);
     if (KP) {
       if (isExam && typeof KP.resolveExamItemKpIds === "function") {
-        // 先用题干解析主考点，再结合完整答案补充复合大题的次级考点（最多 3 个）
-        const primary = KP.resolveExamItemKpIds({ prompt: ctx.prompt || "", answer: ctx.answer || "" }) || [];
+        // 先用题干+选项解析主考点，再结合完整答案补充复合大题的次级考点（最多 3 个）
+        const primary = KP.resolveExamItemKpIds({ prompt: ctx.prompt || "", options: ctx.options || null, answer: ctx.answer || "" }) || [];
         primary.forEach(pushKp);
         if (kpIds.length < 3 && ctx.answer && String(ctx.answer).length > 30) {
           const secondary = KP.resolveExamItemKpIds({ prompt: String(ctx.answer), answer: "" }) || [];

@@ -12,6 +12,7 @@ window.LearningMemory = (function () {
       TAGS: isMathan ? window.MATHAN_TAGS : window.LINALG_TAGS,
       KP: isMathan ? window.MATHAN_KP_CATALOG : window.LINALG_KP_CATALOG,
       QUESTIONS: isMathan ? (window.MATHAN_QUESTIONS || {}) : (window.LINALG_QUESTIONS || {}),
+      EXAMS: isMathan ? (window.MATHAN_BUPT_EXAMS || []) : (window.BUPT_EXAMS || []),
       defaultTotalKp: isMathan ? 46 : 64
     };
   }
@@ -437,10 +438,25 @@ window.LearningMemory = (function () {
     });
 
     // 2. 扫描大邮整卷错题（appState.examMistakes）
+    const examItemIdx = {};
+    (env.EXAMS || []).forEach(ex => {
+      (ex.items || []).forEach(it => {
+        if (it && it.id) examItemIdx[it.id] = it;
+      });
+    });
+
     (appState && Array.isArray(appState.examMistakes) ? appState.examMistakes : []).forEach(m => {
       if (!m || !m.id || m.id === qid || seen.has(m.id)) return;
-      const t = resolveTagsForEnv(env, { source: "exam", examId: m.examId, prompt: m.prompt, tag: m.category });
-      if (t.primaryKpId !== targetKp) return;
+      const liveItem = examItemIdx[m.id] || null;
+      const t = resolveTagsForEnv(env, {
+        source: "exam",
+        examId: m.examId,
+        prompt: (liveItem && liveItem.prompt) || m.prompt,
+        options: (liveItem && liveItem.options) || m.options || null,
+        answer: (liveItem && liveItem.answer) || "",
+        tag: m.category
+      });
+      if (!t.primaryKpId || t.primaryKpId !== targetKp) return;
       seen.add(m.id);
       const th = threads[m.id];
       const uNote = notesMap[m.id] && String(notesMap[m.id].text || "").trim();
